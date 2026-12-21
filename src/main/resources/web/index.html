@@ -10,171 +10,200 @@
 <style>
   :root {
     color-scheme: light dark;
-    --bg: #ffffff;
-    --field: #f5f6f7;
-    --ink: #14171a;
-    --soft: #626a73;
-    --rule: #e3e5e8;
-    --heat: 0, 120, 150;
-    --hot: #d1248f;
-    --bad: #b3261e;
-    --t-green: #1f7a46; --t-blue: #2259b8; --t-amber: #96600a; --t-red: #b8352b; --t-purple: #7a35a3;
-    --green: #23804a; --blue: #2460c4; --amber: #a86a00; --red: #c23a30; --purple: #8a3fb5; --grey: #6a6f76;
-    --s-same: #0b8fa8; --s-similar: #7fc8d6; --s-diff: #e0a11b; --s-gap: #8a3fb5; --s-rest: #c8cdd3;
+    --page: #f2f4fb;
+    --card: #ffffff;
+    --field: #f6f7fc;
+    --ink: #0e1a45;
+    --soft: #6a7391;
+    --line: #e2e6f3;
+    --accent: #2f45e6;
+    --accent-ink: #ffffff;
+    --tint: #e8ecff;
+    --heat: 47, 69, 230;
+    --hot: #f0408a;
+    --bad: #c62a3a;
+    --shadow: 0 1px 2px rgba(14, 26, 69, 0.04), 0 12px 32px -16px rgba(14, 26, 69, 0.12);
+    --green: #17804b; --blue: #2f45e6; --amber: #a66a00; --red: #cf3b4b; --purple: #8a3fc7; --grey: #6a7391;
+    --s-same: #2f45e6; --s-similar: #a7b2ff; --s-diff: #f2a93b; --s-gap: #c04fd6; --s-rest: #d7dbe9;
     --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #111315;
-      --field: #1a1d20;
-      --ink: #e9ebed;
-      --soft: #9299a1;
-      --rule: #2a2e33;
-      --heat: 70, 190, 215;
-      --hot: #ff6fcf;
-      --bad: #ff8b7a;
-      --t-green: #62cf8f; --t-blue: #82adff; --t-amber: #e6b653; --t-red: #ff887c; --t-purple: #c99af2;
-      --s-same: #2fb6cf; --s-similar: #1f6f80; --s-rest: #4b5158;
+      --page: #0b0f1f;
+      --card: #131a30;
+      --field: #1a2240;
+      --ink: #eef0fb;
+      --soft: #97a0c2;
+      --line: #252e52;
+      --accent: #7c8cff;
+      --accent-ink: #0b0f1f;
+      --tint: #1f2850;
+      --heat: 124, 140, 255;
+      --hot: #ff6aa6;
+      --bad: #ff8f9b;
+      --shadow: none;
+      --green: #5fd193; --blue: #8e9cff; --amber: #f0bb55; --red: #ff8f9b; --purple: #cf9af5; --grey: #97a0c2;
+      --s-same: #7c8cff; --s-similar: #3d4a9c; --s-rest: #3a4366;
     }
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body {
     margin: 0;
-    background: var(--bg);
+    background: var(--page);
     color: var(--ink);
     font: 14px/1.5 "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
-  .app { display: grid; grid-template-columns: 340px minmax(0, 1fr); min-height: 100vh; }
 
-  /* Left: settings */
-  aside { border-right: 1px solid var(--rule); padding: 24px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
-  h1 { font-size: 17px; font-weight: 650; margin: 0; }
-  .tagline { margin: 2px 0 20px; color: var(--soft); }
-  .mode { display: grid; grid-template-columns: 1fr 1fr; background: var(--field); border: 1px solid var(--rule); border-radius: 6px; padding: 2px; margin-bottom: 18px; }
-  .mode label { text-align: center; padding: 5px 8px; border-radius: 4px; cursor: pointer; font-weight: 500; color: var(--soft); }
+  /* Top bar */
+  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 28px; background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 15px; letter-spacing: -0.01em; }
+  .brand svg { display: block; }
+  h1 { font: inherit; margin: 0; }
+  .mode { display: flex; background: var(--field); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .mode label { padding: 5px 16px; border-radius: 999px; cursor: pointer; font-weight: 500; color: var(--soft); }
   .mode input { position: absolute; opacity: 0; pointer-events: none; }
-  .mode input:checked + label { background: var(--bg); color: var(--ink); box-shadow: 0 0 0 1px var(--rule); }
-  .mode input:focus-visible + label { outline: 2px solid var(--ink); outline-offset: 1px; }
-  .field { margin-bottom: 16px; }
-  .field-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+  .mode input:checked + label { background: var(--accent); color: var(--accent-ink); }
+  .mode input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .app { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 20px; align-items: start; max-width: 1480px; margin: 0 auto; padding: 20px 28px 64px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; box-shadow: var(--shadow); min-width: 0; }
+  aside.card { position: sticky; top: 76px; }
+  main { display: grid; gap: 20px; min-width: 0; }
+  h2 { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; margin: 0 0 16px; }
+
+  /* Form */
+  .field { margin-bottom: 18px; }
+  .field-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
   label { font-weight: 550; }
+  label[title] { cursor: help; }
   label span { font-weight: 400; color: var(--soft); }
   textarea, input, select, button { font: inherit; color: inherit; }
   textarea, input, .pdb select {
     width: 100%;
     background: var(--field);
-    border: 1px solid var(--rule);
-    border-radius: 6px;
-    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 12px;
+    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
   }
-  textarea { font: 14px/1.5 var(--mono); letter-spacing: 0.06em; resize: vertical; min-height: 64px; text-transform: uppercase; word-break: break-all; }
+  textarea { font: 13.5px/1.55 var(--mono); letter-spacing: 0.05em; resize: vertical; min-height: 70px; text-transform: uppercase; word-break: break-all; }
   input[type=number], .pdb input { font-family: var(--mono); }
-  .samples { background: transparent; border: 0; padding: 0; color: var(--soft); font-size: 13px; max-width: 150px; cursor: pointer; text-align-last: right; }
-  textarea:focus-visible, input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-  .pdb { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 6px; margin-top: 6px; }
+  textarea:focus, input:focus, .pdb select:focus { outline: 0; background: var(--card); border-color: var(--accent); box-shadow: 0 0 0 3px var(--tint); }
+  .samples { background: transparent; border: 0; padding: 0; color: var(--accent); font-size: 13px; font-weight: 500; max-width: 150px; cursor: pointer; text-align-last: right; }
+  .samples:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pdb { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 6px; margin-top: 8px; }
   .pdb input { text-transform: uppercase; }
   .pdb input::placeholder { text-transform: none; font-family: "Geist", system-ui, sans-serif; }
-  .scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
   .scores.two { grid-template-columns: repeat(2, 1fr); }
-  .scores label { display: block; margin-bottom: 5px; }
-  .help { color: var(--soft); font-size: 13px; margin: 8px 0 16px; text-wrap: pretty; }
-  button { background: var(--ink); color: var(--bg); border: 0; border-radius: 6px; padding: 9px 14px; font-weight: 600; cursor: pointer; }
-  button:hover { opacity: 0.86; }
+  .scores label { display: block; margin-bottom: 6px; }
+  button { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 999px; padding: 10px 18px; font-weight: 600; cursor: pointer; transition: filter 0.15s, background 0.15s; }
+  button:hover { filter: brightness(1.08); }
   button:disabled { opacity: 0.5; cursor: progress; }
   #run { width: 100%; }
-  button.quiet { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule); font-weight: 500; }
+  button.quiet { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; }
+  button.quiet:hover { filter: none; background: var(--tint); }
+  .pdb button { padding: 9px 14px; }
   #example { width: 100%; margin-top: 8px; }
-  #error { color: var(--bad); margin: 10px 0 0; min-height: 1.5em; }
-  .about { border-top: 1px solid var(--rule); margin-top: 14px; padding-top: 18px; color: var(--soft); font-size: 13px; }
-  .about h2 { color: var(--ink); margin-bottom: 6px; }
-  .about p { margin: 0 0 9px; text-wrap: pretty; }
+  #error { color: var(--bad); margin: 12px 0 0; font-weight: 500; }
+  #error:empty { display: none; }
 
-  /* Right: result */
-  main { padding: 28px 36px 64px; min-width: 0; }
-  h2 { font-size: 14px; font-weight: 650; margin: 0 0 10px; }
-  main section + section { margin-top: 36px; }
-  .summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; margin-bottom: 18px; }
-  .summary .score { font: 600 44px/1 var(--mono); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-  .summary .facts { color: var(--soft); margin-left: 8px; }
+  /* Result */
+  .summary { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; margin-bottom: 22px; }
+  .summary .score { font: 650 52px/1 "Geist", system-ui, sans-serif; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; margin-right: 8px; }
+  .metric { display: inline-flex; align-items: baseline; gap: 6px; background: var(--field); border: 1px solid var(--line); border-radius: 999px; padding: 5px 13px; color: var(--soft); }
+  .metric b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
   .base {
     display: inline-grid; place-items: center;
     width: 26px; height: 26px;
-    font: 700 14px/1 var(--mono);
-    color: #fff; background: var(--grey);
-    border-radius: 3px;
+    font: 600 13.5px/1 var(--mono);
+    color: var(--grey);
+    background: color-mix(in srgb, var(--grey) 14%, transparent);
+    border-radius: 7px;
   }
-  .b-green { background: var(--green); } .b-blue { background: var(--blue); } .b-amber { background: var(--amber); }
-  .b-red { background: var(--red); } .b-purple { background: var(--purple); }
-  .b-gap { background: transparent; color: var(--soft); box-shadow: inset 0 0 0 1px var(--rule); }
-  .alignment { display: flex; flex-wrap: wrap; gap: 12px 2px; margin-bottom: 22px; }
-  .col { display: grid; grid-template-rows: 26px 16px 26px; justify-items: center; align-items: center; border-radius: 4px; }
-  .col .link { font: 12px/1 var(--mono); color: var(--soft); }
+  .b-green { color: var(--green); background: color-mix(in srgb, var(--green) 15%, transparent); }
+  .b-blue { color: var(--blue); background: color-mix(in srgb, var(--blue) 14%, transparent); }
+  .b-amber { color: var(--amber); background: color-mix(in srgb, var(--amber) 16%, transparent); }
+  .b-red { color: var(--red); background: color-mix(in srgb, var(--red) 14%, transparent); }
+  .b-purple { color: var(--purple); background: color-mix(in srgb, var(--purple) 14%, transparent); }
+  .b-gap { background: transparent; color: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
+  .alignment { display: flex; flex-wrap: wrap; gap: 14px 3px; margin-bottom: 20px; }
+  .col { display: grid; grid-template-rows: 26px 15px 26px; justify-items: center; align-items: center; border-radius: 8px; }
+  .col .link { font: 600 11px/1 var(--mono); color: var(--soft); }
   .col.hot { outline: 2px solid var(--hot); outline-offset: 1px; }
-  .rowlabel { color: var(--soft); font: 13px var(--mono); padding-right: 8px; }
-  .track { display: grid; grid-template-columns: 14px minmax(0, auto) auto; justify-content: start; gap: 10px; align-items: center; margin-top: 6px; }
-  .track-label, .track-range { font: 13px var(--mono); color: var(--soft); white-space: nowrap; }
-  .strip { display: flex; flex-wrap: wrap; gap: 1px; }
-  .strip .base { width: 15px; height: 15px; font-size: 9px; border-radius: 2px; }
-  .strip .dim { opacity: 0.2; }
-  .bar { position: relative; width: min(420px, 50vw); height: 10px; background: var(--field); border-radius: 2px; }
-  .bar i { position: absolute; top: 0; bottom: 0; min-width: 3px; background: var(--ink); border-radius: 2px; }
+  .rowlabel { color: var(--soft); font: 500 12px var(--mono); padding-right: 8px; }
+  .track { display: grid; grid-template-columns: 14px minmax(0, auto) auto; justify-content: start; gap: 10px; align-items: center; margin-top: 7px; }
+  .track-label, .track-range { font: 12.5px var(--mono); color: var(--soft); white-space: nowrap; }
+  .strip { display: flex; flex-wrap: wrap; gap: 2px; }
+  .strip .base { width: 16px; height: 16px; font-size: 9px; border-radius: 4px; }
+  .strip .dim { opacity: 0.28; }
+  .bar { position: relative; width: min(440px, 50vw); height: 8px; background: var(--field); box-shadow: inset 0 0 0 1px var(--line); border-radius: 999px; }
+  .bar i { position: absolute; top: 0; bottom: 0; min-width: 4px; background: var(--accent); border-radius: 999px; }
   .empty, .hint { color: var(--soft); margin: 0; }
-  .keys { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 14px; font-size: 13px; color: var(--soft); }
-  .keys span { display: inline-flex; align-items: center; gap: 6px; }
-  .keys i { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
+  .keys { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 16px; font-size: 13px; color: var(--soft); }
+  .keys span { display: inline-flex; align-items: center; gap: 7px; }
+  .keys i { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
 
   /* 3D */
-  .viewers { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+  .viewers { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
   .viewers figure { margin: 0; min-width: 0; }
-  .viewers figcaption { margin-bottom: 6px; }
-  .viewers figcaption span { color: var(--soft); }
-  .viewer { position: relative; height: 380px; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
-  .viewer-note { color: var(--soft); font: 13px var(--mono); min-height: 1.5em; margin: 6px 0 0; }
+  .viewers figcaption { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; white-space: nowrap; overflow: hidden; }
+  .viewers figcaption b { background: var(--tint); color: var(--accent); border-radius: 999px; padding: 2px 10px; font: 600 12.5px var(--mono); }
+  .viewers figcaption span { color: var(--soft); overflow: hidden; text-overflow: ellipsis; }
+  .viewer { position: relative; height: 400px; background: var(--field); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .viewer-note { color: var(--soft); font: 12.5px var(--mono); min-height: 1.5em; margin: 8px 0 0; }
 
   /* Grid */
-  .inspector { min-height: 58px; margin-bottom: 8px; }
-  .inspector .where { margin: 0 0 6px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 4px 14px; font: 13px var(--mono); color: var(--soft); }
-  .chip { white-space: nowrap; }
-  .chip.win { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .inspector { min-height: 54px; margin-bottom: 10px; }
+  .inspector .where { margin: 0 0 8px; font-weight: 500; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; font: 12.5px var(--mono); color: var(--soft); }
+  .chip { white-space: nowrap; background: var(--field); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; }
+  .chip.win { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
   .matrix-wrap { overflow: auto; max-height: 76vh; }
-  table { border-collapse: separate; border-spacing: 1px; font: 13px var(--mono); font-variant-numeric: tabular-nums; }
-  th, td { min-width: 32px; height: 30px; padding: 0 6px; text-align: center; border-radius: 2px; }
-  th { position: sticky; background: var(--bg); font-weight: 700; z-index: 1; color: var(--soft); }
+  table { border-collapse: separate; border-spacing: 2px; font: 13px var(--mono); font-variant-numeric: tabular-nums; }
+  th, td { min-width: 34px; height: 32px; padding: 0 6px; text-align: center; border-radius: 7px; }
+  th { position: sticky; background: var(--card); font-weight: 600; z-index: 1; color: var(--soft); }
   thead th { top: 0; }
   tbody th, thead th:first-child { left: 0; }
   thead th:first-child { z-index: 2; }
-  .h-green { color: var(--t-green); } .h-blue { color: var(--t-blue); } .h-amber { color: var(--t-amber); }
-  .h-red { color: var(--t-red); } .h-purple { color: var(--t-purple); }
+  .h-green { color: var(--green); } .h-blue { color: var(--blue); } .h-amber { color: var(--amber); }
+  .h-red { color: var(--red); } .h-purple { color: var(--purple); }
   td.zero { color: var(--soft); opacity: 0.4; }
   td.path { box-shadow: inset 0 0 0 2px var(--ink); font-weight: 700; }
-  td.end { background: var(--ink) !important; color: var(--bg); }
+  td.end { background: var(--ink) !important; color: var(--card); }
   td.src { box-shadow: inset 0 0 0 1.5px var(--hot); }
   td.hot { box-shadow: inset 0 0 0 3px var(--hot); }
 
-  @media (max-width: 820px) {
-    .app { grid-template-columns: 1fr; }
-    aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--rule); }
-    main { padding: 24px; }
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; padding: 16px; }
+    aside.card { position: static; }
+    header { padding: 10px 16px; }
   }
 </style>
 </head>
 <body>
-<div class="app">
-  <aside>
+<header>
+  <div class="brand">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+      <rect width="28" height="28" rx="8" fill="var(--accent)"/>
+      <rect x="6" y="8" width="12" height="4" rx="2" fill="var(--accent-ink)"/>
+      <rect x="10" y="16" width="12" height="4" rx="2" fill="var(--accent-ink)" opacity="0.6"/>
+    </svg>
     <h1>Smith-Waterman</h1>
-    <p class="tagline">Local alignment of two sequences</p>
+  </div>
+  <div class="mode" role="radiogroup" aria-label="Kind of sequence">
+    <input type="radio" name="mode" id="modeDna" value="dna" form="form" checked><label for="modeDna">DNA / RNA</label>
+    <input type="radio" name="mode" id="modeProtein" value="protein" form="form"><label for="modeProtein">Protein</label>
+  </div>
+</header>
 
+<div class="app">
+  <aside class="card">
     <form id="form">
-      <div class="mode" role="radiogroup" aria-label="Kind of sequence">
-        <input type="radio" name="mode" id="modeDna" value="dna" checked><label for="modeDna">DNA / RNA</label>
-        <input type="radio" name="mode" id="modeProtein" value="protein"><label for="modeProtein">Protein</label>
-      </div>
-
       <div class="field">
         <div class="field-head">
-          <label for="a">Sequence A <span>(rows)</span></label>
+          <label for="a">Sequence A</label>
           <select class="samples dna-only" id="sampleA" data-target="a" aria-label="Sample for sequence A"><option value="">Samples</option></select>
         </div>
         <textarea id="a" rows="2" spellcheck="false" autocomplete="off">TGTTACGG</textarea>
@@ -186,7 +215,7 @@
       </div>
       <div class="field">
         <div class="field-head">
-          <label for="b">Sequence B <span>(columns)</span></label>
+          <label for="b">Sequence B</label>
           <select class="samples dna-only" id="sampleB" data-target="b" aria-label="Sample for sequence B"><option value="">Samples</option></select>
         </div>
         <textarea id="b" rows="2" spellcheck="false" autocomplete="off">GGTTGACTA</textarea>
@@ -197,47 +226,33 @@
         </div>
       </div>
 
-      <div class="dna-only">
-        <div class="scores">
-          <div><label for="match">Match</label><input id="match" type="number" value="3" min="1" max="1000" required></div>
-          <div><label for="mismatch">Mismatch</label><input id="mismatch" type="number" value="-3" min="-1000" max="0" required></div>
-          <div><label for="gap">Gap</label><input id="gap" type="number" value="-2" min="-1000" max="-1" required></div>
-        </div>
-        <p class="help">Points counted at each position: two identical letters, two different letters, or a letter skipped in one sequence (a gap, shown as –). The score is their sum along the alignment.</p>
+      <div class="scores dna-only">
+        <div><label for="match" title="Points when the two letters are identical">Match</label><input id="match" type="number" value="3" min="1" max="1000" required></div>
+        <div><label for="mismatch" title="Points when the two letters differ">Mismatch</label><input id="mismatch" type="number" value="-3" min="-1000" max="0" required></div>
+        <div><label for="gap" title="Points when a letter is skipped in one sequence">Gap</label><input id="gap" type="number" value="-2" min="-1000" max="-1" required></div>
       </div>
-      <div class="protein-only" hidden>
-        <div class="scores two">
-          <div><label for="gapOpen">Gap opening</label><input id="gapOpen" type="number" value="-11" min="-1000" max="-1" required></div>
-          <div><label for="gapExtend">Gap extension</label><input id="gapExtend" type="number" value="-1" min="-1000" max="-1" required></div>
-        </div>
-        <p class="help">Each pair of residues is scored with the BLOSUM62 table: positive when the two replace each other often in related proteins. Starting a gap costs the opening value, each further skipped residue the extension value.</p>
+      <div class="scores two protein-only" hidden>
+        <div><label for="gapOpen" title="Points for the first skipped residue of a gap. Pairs of residues are scored with BLOSUM62.">Gap opening</label><input id="gapOpen" type="number" value="-11" min="-1000" max="-1" required></div>
+        <div><label for="gapExtend" title="Points for each further skipped residue of the same gap">Gap extension</label><input id="gapExtend" type="number" value="-1" min="-1000" max="-1" required></div>
       </div>
 
       <button id="run" type="submit">Align</button>
-      <button id="example" type="button" class="quiet protein-only" hidden>Example: haemoglobin α and β (1A3N)</button>
+      <button id="example" type="button" class="quiet protein-only" hidden>Load haemoglobin α / β</button>
       <p id="error" role="alert"></p>
     </form>
-
-    <div class="about">
-      <h2>How it works</h2>
-      <p>Two genes or proteins rarely match end to end, but a stretch they share points to a common origin or function. This finds the most similar pair of regions, tolerating changed and missing letters.</p>
-      <p>Each cell of the grid holds the best score of an alignment ending on that pair of letters: equal letters add points, a mismatch or a gap removes some, and the score never goes below zero.</p>
-      <p>The highest cell is where the best alignment ends. Retracing the moves that built it, back to a zero, spells it out letter by letter.</p>
-      <p>For a protein loaded from the Protein Data Bank, the aligned region is coloured on its 3D structure, which shows where the shared stretch sits in the folded molecule.</p>
-    </div>
   </aside>
 
   <main>
-    <section id="resultSection" hidden>
-      <h2>Best local alignment</h2>
+    <section class="card" id="resultSection" hidden>
+      <h2>Alignment</h2>
       <div class="summary" id="stats"></div>
       <div id="alignment"></div>
     </section>
-    <section id="structureSection" hidden>
+    <section class="card" id="structureSection" hidden>
       <h2>3D structure</h2>
       <div id="structures"></div>
     </section>
-    <section id="matrixSection" hidden>
+    <section class="card" id="matrixSection" hidden>
       <h2>Scoring grid</h2>
       <div id="matrix"></div>
     </section>
@@ -283,7 +298,12 @@
 
   function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 
-  function plural(n, word) { return n === 0 ? "no " + word : n + " " + word + (n === 1 ? "" : "s"); }
+  function metric(value, label) {
+    var pill = el("span", "metric");
+    pill.appendChild(el("b", null, value));
+    pill.appendChild(document.createTextNode(label));
+    return pill;
+  }
 
   // ---------- Alignment ----------
 
@@ -313,14 +333,14 @@
     host.replaceChildren();
     view.cols = [];
     stats.appendChild(el("span", "score", String(r.score)));
-    stats.appendChild(el("span", null, "score"));
     var length = r.alignedA.length;
     if (r.score === 0) {
       host.appendChild(el("p", "empty", "No local alignment: with these scores, no pair of regions rises above zero."));
     } else {
-      var facts = r.matches + " of " + length + " positions identical (" + Math.round(100 * r.matches / length) + "%), ";
-      if (r.scoring === "blosum62") facts += (r.positives - r.matches) + " similar, ";
-      stats.appendChild(el("span", "facts", facts + plural(r.gaps, "gap")));
+      stats.appendChild(metric(Math.round(100 * r.matches / length) + "%", "identity"));
+      stats.appendChild(metric(r.matches + "/" + length, "identical"));
+      if (r.scoring === "blosum62") stats.appendChild(metric(String(r.positives - r.matches), "similar"));
+      stats.appendChild(metric(String(r.gaps), r.gaps === 1 ? "gap" : "gaps"));
       var row = el("div", "alignment");
       var labels = el("div", "col rowlabel");
       labels.appendChild(el("span", null, "A"));
@@ -343,11 +363,6 @@
       });
       row.addEventListener("mouseleave", clearPointer);
       host.appendChild(row);
-      if (r.scoring === "blosum62") {
-        var legend = el("p", "hint", "| identical residues, + different residues that often replace each other.");
-        legend.style.marginBottom = "14px";
-        host.appendChild(legend);
-      }
       host.appendChild(track("A", r.a, r.startA, r.endA));
       host.appendChild(track("B", r.b, r.startB, r.endB));
     }
@@ -395,12 +410,9 @@
     view.cells = null;
     view.inspector = null;
     view.pathIndex = {};
-    $("matrixSection").hidden = false;
     r.path.forEach(function (cell, k) { view.pathIndex[cell[0] + "," + cell[1]] = k; });
-    if (!r.matrix) {
-      host.appendChild(el("p", "empty", "The grid is drawn only when both sequences are 100 letters or shorter."));
-      return;
-    }
+    $("matrixSection").hidden = !r.matrix;
+    if (!r.matrix) return;
     var end = r.path.length ? r.path[r.path.length - 1] : null;
     var max = Math.max(r.score, 1);
 
@@ -446,7 +458,7 @@
     var legend = keys([
       ["higher score", "rgba(var(--heat), 0.45)"],
       ["traceback path", null, "inset 0 0 0 2px var(--ink)"],
-      ["peak, where the alignment ends", "var(--ink)"]
+      ["peak", "var(--ink)"]
     ]);
     legend.style.marginTop = "12px";
     host.appendChild(legend);
@@ -469,7 +481,7 @@
 
   function resetInspector() {
     if (view.inspector) {
-      view.inspector.replaceChildren(el("p", "hint", "Point at a cell, or at a column of the alignment above, to see how its score was chosen."));
+      view.inspector.replaceChildren(el("p", "hint", "Point at a cell to see how its score was chosen."));
     }
   }
 
@@ -553,7 +565,7 @@
     var box = el("div", "viewer");
     figure.appendChild(box);
     figure.appendChild(note);
-    var viewer = lib.createViewer(box, { backgroundColor: cssVar("--bg") });
+    var viewer = lib.createViewer(box, { backgroundColor: cssVar("--field") });
     viewer.addModel(slot.structure.pdb, "pdb");
     var inChain = chain.id ? { chain: chain.id } : {};
     function within(extra) {
@@ -582,13 +594,13 @@
       if (number === current) return;
       current = number;
       paint(number);
-      note.textContent = number === null ? "" : "Residue " + number + " of chain " + (chain.id || "–");
+      note.textContent = number === null ? "" : "Residue " + number;
     }
     try {
       viewer.setHoverable(inChain, true, function (atom) {
         var k = columns.columnOf[atom.resi];
         if (k !== undefined) pointAtColumn(k);
-        note.textContent = atom.resn + " " + atom.resi + (k === undefined ? " · outside the aligned region" : " · column " + (k + 1) + " of the alignment");
+        note.textContent = atom.resn + " " + atom.resi + (k === undefined ? " · not aligned" : " · column " + (k + 1));
       }, function () { clearPointer(); note.textContent = ""; });
     } catch (ignored) { /* hovering is a nicety */ }
     paint(null);
@@ -608,14 +620,14 @@
     if (section.hidden) return;
     host.appendChild(keys([
       ["identical", "var(--s-same)"], ["similar", "var(--s-similar)"], ["different", "var(--s-diff)"],
-      ["facing a gap", "var(--s-gap)"], ["outside the alignment", "var(--s-rest)"]
+      ["facing a gap", "var(--s-gap)"], ["not aligned", "var(--s-rest)"]
     ]));
     var grid = el("div", "viewers");
     host.appendChild(grid);
     var figures = shown.map(function (which) {
       var slot = slots[which], figure = el("figure"), caption = el("figcaption");
-      caption.appendChild(document.createTextNode(which.toUpperCase() + " · " + slot.structure.id + " chain " + (slot.chain.id || "–") + " "));
-      caption.appendChild(el("span", null, slot.structure.title.toLowerCase()));
+      caption.appendChild(el("b", null, which.toUpperCase() + " · " + slot.structure.id + " " + (slot.chain.id || "–")));
+      caption.appendChild(el("span", null, capitalise(slot.structure.title.toLowerCase())));
       figure.appendChild(caption);
       grid.appendChild(figure);
       return figure;
@@ -628,7 +640,7 @@
     });
   }
 
-  function chainLabel(chain) { return "Chain " + (chain.id || "–") + " · " + chain.sequence.length + " residues"; }
+  function chainLabel(chain) { return "Chain " + (chain.id || "–") + " · " + chain.sequence.length; }
 
   function useChain(which, structure, chain) {
     slots[which] = { structure: structure, chain: chain };

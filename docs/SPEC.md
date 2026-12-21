@@ -62,7 +62,7 @@ same ID in its comment. Change the spec and the test first, then the code.
 | UI-1 | `serve` starts an HTTP server on the loopback interface only (default port 8080) and serves the page at `/`. |
 | UI-2 | `POST /api/align` (form fields `a`, `b`, optional `match`, `mismatch`, `gap`) returns the alignment as JSON: sequences, scoring used, score, aligned strings, midline, positions, match, positive and gap counts, traceback path, matrix. |
 | UI-3 | Invalid input returns status 400 and `{"error": "..."}`; the page shows that message. Sequences are limited to 1000 letters. |
-| UI-4 | The matrix is `null` in the response when either sequence is longer than 100 letters; the page says so instead of drawing it. |
+| UI-4 | The matrix is `null` in the response when either sequence is longer than 100 letters; the page then leaves the grid out. |
 | UI-5 | `GET /api/samples` returns the bundled sample sequences, which the page offers in a menu. |
 | UI-6 | `POST /api/align` accepts `scoring=simple` or `scoring=blosum62`, `gapOpen` and `gapExtend`. With the matrix, the response carries three more grids of the same size: `pair` (substitution score of each cell), `gapA` (`E`) and `gapB` (`F`), so the page can explain every cell. |
 | UI-7 | `GET /api/structure?id=XXXX` returns a Protein Data Bank entry: identifier, title, protein chains (identifier, sequence, residue numbers) and the PDB text. Only the identifier is sent to the Protein Data Bank; recent entries are kept in memory. |
