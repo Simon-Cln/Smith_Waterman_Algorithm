@@ -6,233 +6,161 @@
 <title>Smith-Waterman local alignment</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&amp;family=Geist+Mono:wght@400..700&amp;display=swap">
 <style>
-  :root {
-    color-scheme: light dark;
-    --page: #f1f3fb;
-    --card: #ffffff;
-    --field: #f5f6fc;
-    --ink: #0e1a45;
-    --soft: #6a7391;
-    --line: #e1e5f2;
-    --accent: #2f45e6;
-    --accent-ink: #ffffff;
-    --tint: #e8ecff;
-    --heat: 47, 69, 230;
-    --hot: #f0408a;
-    --bad: #c62a3a;
-    --green: #17804b; --blue: #2f45e6; --amber: #a66a00; --red: #cf3b4b; --purple: #8a3fc7; --grey: #6a7391;
-    --stage: #0c1233;
-    --s-same: #e4e8ff; --s-similar: #7786ff; --s-diff: #ffb648; --s-gap: #e879f9; --s-rest: #2b3465;
-    --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --page: #080b18;
-      --card: #111730;
-      --field: #182040;
-      --ink: #eef0fb;
-      --soft: #97a0c2;
-      --line: #232c50;
-      --accent: #7c8cff;
-      --accent-ink: #080b18;
-      --tint: #1c2550;
-      --heat: 124, 140, 255;
-      --hot: #ff6aa6;
-      --bad: #ff8f9b;
-      --green: #5fd193; --blue: #8e9cff; --amber: #f0bb55; --red: #ff8f9b; --purple: #cf9af5; --grey: #97a0c2;
-      --stage: #060a1f;
-    }
-  }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body {
-    margin: 0;
-    min-height: 100vh;
-    background: var(--page);
-    color: var(--ink);
-    font: 14px/1.5 "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
-  }
-
-  /* Top bar: one centred pill */
-  header { position: sticky; top: 14px; z-index: 5; width: fit-content; max-width: calc(100% - 32px); margin: 14px auto 0; display: flex; align-items: center; gap: 28px; padding: 5px 5px 5px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 15px; letter-spacing: -0.015em; white-space: nowrap; }
-  .brand svg { display: block; }
-  h1 { font: inherit; margin: 0; }
-  .mode { display: flex; background: var(--field); border-radius: 999px; padding: 3px; }
-  .mode label { padding: 6px 16px; border-radius: 999px; cursor: pointer; font-weight: 500; color: var(--soft); white-space: nowrap; transition: color 0.15s, background 0.15s; }
-  .mode label:hover { color: var(--ink); }
-  .mode input { position: absolute; opacity: 0; pointer-events: none; }
-  .mode input:checked + label { background: var(--ink); color: var(--card); }
-  .mode input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-  .app { display: grid; grid-template-columns: 348px minmax(0, 1fr); gap: 20px; align-items: start; max-width: 1480px; margin: 0 auto; padding: 22px 28px 72px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px; min-width: 0; }
-  aside.card { position: sticky; top: 86px; }
-  main { display: grid; gap: 20px; min-width: 0; }
-  h2 { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; margin: 0 0 16px; }
-  .eyebrow { font-size: 12px; font-weight: 500; color: var(--soft); }
-
-  /* Form */
-  .field { margin-bottom: 18px; }
-  .field-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
-  .field-head > div { display: flex; align-items: center; gap: 8px; }
+  :root { --sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.5 var(--sans); overflow-x: hidden; }
+  h1, h2 { font: inherit; margin: 0; }
+  h2 { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
+  textarea, input, select, button { font: inherit; color: inherit; }
   label { font-weight: 550; }
   label[title] { cursor: help; }
-  .count { font: 500 11.5px var(--mono); color: var(--soft); background: var(--field); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
-  textarea, input, select, button { font: inherit; color: inherit; }
-  textarea, input, .pdb select {
-    width: 100%;
-    background: var(--field);
-    border: 1px solid var(--line);
-    border-radius: 7px;
-    padding: 9px 12px;
-    transition: border-color 0.15s, background 0.15s;
-  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 15px; letter-spacing: -0.015em; white-space: nowrap; }
+  .brand svg { display: block; }
+  .mode { display: flex; }
+  .mode input { position: absolute; opacity: 0; pointer-events: none; }
+  .mode label { cursor: pointer; white-space: nowrap; font-weight: 500; }
+  .field-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+  .field-head > div { display: flex; align-items: center; gap: 8px; }
+  textarea, input, .pdb select { width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: var(--r); padding: 9px 12px; }
   textarea { font: 13px/1.6 var(--mono); letter-spacing: 0.06em; resize: vertical; min-height: 74px; text-transform: uppercase; word-break: break-all; }
   input[type=number], .pdb input { font-family: var(--mono); }
-  textarea:hover, input:hover, .pdb select:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
-  textarea:focus, input:focus, .pdb select:focus { outline: 0; background: var(--card); border-color: var(--accent); }
+  textarea:focus, input:focus, .pdb select:focus { outline: 0; border-color: var(--accent); }
+  .count { font: 500 11.5px var(--mono); color: var(--soft); }
   .samples { background: transparent; border: 0; padding: 0; color: var(--accent); font-size: 13px; font-weight: 500; max-width: 130px; cursor: pointer; text-align-last: right; }
-  .samples:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .pdb { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: 6px; margin-top: 8px; }
   .pdb input { text-transform: uppercase; }
-  .pdb input::placeholder { text-transform: none; font-family: "Geist", system-ui, sans-serif; }
-  .scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .pdb input::placeholder { text-transform: none; font-family: var(--sans); }
+  .scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .scores.two { grid-template-columns: repeat(2, 1fr); }
   .scores label { display: block; margin-bottom: 7px; font-size: 13px; }
-  button { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 7px; padding: 11px 18px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
-  #run { width: 100%; }
-  #run:hover { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
+  button { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: var(--r); padding: 11px 18px; font-weight: 600; cursor: pointer; }
   button:disabled { opacity: 0.55; cursor: progress; }
-  button.quiet { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; }
-  button.quiet:hover { background: var(--tint); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, var(--line)); }
+  button:focus-visible, .samples:focus-visible, .mode input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.quiet { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; }
   .pdb button { padding: 9px 14px; }
-  #example { width: 100%; margin-top: 8px; }
-  #error { color: var(--bad); background: color-mix(in srgb, var(--bad) 9%, transparent); border-radius: 7px; padding: 9px 12px; margin: 12px 0 0; font-weight: 500; }
+  #run, #example { width: 100%; }
+  #example { margin-top: 8px; }
+  #error { color: var(--bad); margin: 12px 0 0; font-weight: 500; }
   #error:empty { display: none; }
-
-  /* Result: hero band */
-  .result { padding: 0; overflow: hidden; }
-  .hero { display: flex; align-items: center; flex-wrap: wrap; gap: 18px 36px; padding: 24px 28px; border-bottom: 1px solid var(--line); }
+  .eyebrow { font-size: 12px; font-weight: 500; color: var(--soft); }
   .score-block { display: grid; }
-  .score { font: 650 60px/0.95 "Geist", system-ui, sans-serif; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+  .score { font-variant-numeric: tabular-nums; }
   .ring-block { display: flex; align-items: center; gap: 12px; }
-  .ring-track { fill: none; stroke: color-mix(in srgb, var(--accent) 16%, transparent); stroke-width: 7; }
+  .ring-track { fill: none; stroke: var(--ring-track); stroke-width: 7; }
   .ring-arc { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round; }
-  .ring-text { font: 650 15px "Geist", system-ui, sans-serif; fill: var(--ink); letter-spacing: -0.02em; }
-  .metrics { display: flex; gap: 0; margin-left: auto; }
-  .metric { display: grid; padding: 0 22px; border-left: 1px solid var(--line); }
-  .metric b { font-size: 22px; font-weight: 650; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.2; }
-  .result-body { padding: 24px 28px 26px; }
-
-  /* Alignment viewer */
-  .base {
-    display: inline-grid; place-items: center;
-    width: 26px; height: 26px;
-    font: 600 13.5px/1 var(--mono);
-    color: var(--grey);
-    background: color-mix(in srgb, var(--grey) 13%, transparent);
-    border-radius: 5px;
-  }
-  .b-green { color: var(--green); background: color-mix(in srgb, var(--green) 15%, transparent); }
-  .b-blue { color: var(--blue); background: color-mix(in srgb, var(--blue) 13%, transparent); }
-  .b-amber { color: var(--amber); background: color-mix(in srgb, var(--amber) 16%, transparent); }
-  .b-red { color: var(--red); background: color-mix(in srgb, var(--red) 13%, transparent); }
-  .b-purple { color: var(--purple); background: color-mix(in srgb, var(--purple) 14%, transparent); }
-  .b-gap { background: transparent; color: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
+  .ring-text { font: 650 15px var(--sans); fill: var(--ink); }
+  .metrics { display: flex; }
+  .metric { display: grid; }
+  .metric b { font-variant-numeric: tabular-nums; }
+  .base { display: inline-grid; place-items: center; width: 26px; height: 26px; font: 600 13.5px/1 var(--mono); }
   .alignment { display: flex; flex-wrap: wrap; gap: 18px 14px; margin-bottom: 24px; }
   .block { display: grid; gap: 4px; }
   .ruler { font: 500 10.5px/1 var(--mono); color: var(--soft); padding-left: 2px; }
   .cols { display: flex; gap: 3px; }
-  .col { display: grid; grid-template-rows: 26px 12px 26px; justify-items: center; align-items: center; border-radius: 6px; }
+  .col { display: grid; grid-template-rows: 26px 12px 26px; justify-items: center; align-items: center; }
   .col .link { width: 3px; height: 8px; border-radius: 999px; }
-  .col.same .link { background: var(--accent); }
-  .col.similar .link { background: color-mix(in srgb, var(--accent) 35%, transparent); height: 5px; }
-  .col.diff .base, .col.gap .base { opacity: 0.62; }
   .col.hot { outline: 2px solid var(--hot); outline-offset: 2px; }
-  .col.hot .base { opacity: 1; }
   .track { display: grid; grid-template-columns: 14px minmax(0, auto) auto; justify-content: start; gap: 10px; align-items: center; margin-top: 8px; }
   .track-label, .track-range { font: 12px var(--mono); color: var(--soft); white-space: nowrap; }
   .strip { display: flex; flex-wrap: wrap; gap: 2px; }
-  .strip .base { width: 16px; height: 16px; font-size: 9px; border-radius: 3px; }
+  .strip .base { width: 16px; height: 16px; font-size: 9px; }
   .strip .dim { opacity: 0.28; }
-  .bar { position: relative; width: min(460px, 50vw); height: 8px; background: var(--field); box-shadow: inset 0 0 0 1px var(--line); border-radius: 999px; }
-  .bar i { position: absolute; top: 0; bottom: 0; min-width: 4px; background: var(--accent); border-radius: 999px; }
+  .bar { position: relative; width: min(460px, 50vw); height: 8px; background: var(--line); }
+  .bar i { position: absolute; top: 0; bottom: 0; min-width: 4px; background: var(--accent); }
   .empty, .hint { color: var(--soft); margin: 0; }
   .keys { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; font-size: 13px; color: var(--soft); }
   .keys span { display: inline-flex; align-items: center; gap: 7px; }
-  .keys i { width: 10px; height: 10px; border-radius: 999px; display: inline-block; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent); }
-  .tip { position: absolute; z-index: 20; transform: translate(-50%, -100%); background: var(--ink); color: var(--card); font: 500 12px var(--mono); padding: 6px 11px; border-radius: 6px; white-space: pre; pointer-events: none; }
-
-  /* 3D */
+  .keys i { width: 10px; height: 10px; display: inline-block; border-radius: 999px; }
+  .tip { position: absolute; z-index: 20; transform: translate(-50%, -100%); background: var(--tip, var(--ink)); color: var(--tip-ink, var(--page)); font: 500 12px var(--mono); padding: 6px 11px; white-space: pre; pointer-events: none; border-radius: var(--r); }
   .card-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 16px; }
-  .card-head h2 { margin: 0; }
   .viewers { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-  .stage { position: relative; margin: 0; min-width: 0; height: 430px; background: var(--stage); border-radius: 8px; overflow: hidden; }
+  .stage { position: relative; margin: 0; min-width: 0; height: 430px; background: var(--stage); overflow: hidden; border-radius: var(--r); }
   .viewer { position: absolute; inset: 0; }
   .stage figcaption, .stage-tools, .stage-note { position: absolute; z-index: 2; }
-  .stage figcaption { top: 14px; left: 14px; right: 150px; display: flex; align-items: center; gap: 9px; pointer-events: none; white-space: nowrap; overflow: hidden; }
-  .stage figcaption b { background: rgba(255, 255, 255, 0.12); color: #fff; border-radius: 999px; padding: 3px 11px; font: 600 12px var(--mono); }
-  .stage figcaption span { color: rgba(255, 255, 255, 0.62); font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+  .stage figcaption { top: 14px; left: 14px; right: 150px; display: flex; align-items: center; gap: 9px; pointer-events: none; white-space: nowrap; overflow: hidden; color: var(--stage-ink); }
+  .stage figcaption b { font: 600 12px var(--mono); padding: 3px 10px; background: var(--stage-chip); border-radius: var(--r); }
+  .stage figcaption span { opacity: 0.62; font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
   .stage-tools { top: 12px; right: 12px; display: flex; gap: 6px; }
-  .stage-tools button { border-radius: 6px; background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.86); padding: 5px 12px; font-size: 12.5px; font-weight: 500; }
-  .stage-tools button:hover { background: rgba(255, 255, 255, 0.2); }
-  .stage-tools button.on { background: #fff; color: var(--stage); }
-  .stage-note { left: 14px; bottom: 12px; margin: 0; color: #fff; font: 500 12px var(--mono); background: rgba(255, 255, 255, 0.12); border-radius: 999px; padding: 4px 11px; pointer-events: none; }
+  .stage-tools button { background: var(--stage-chip); color: var(--stage-ink); padding: 5px 12px; font-size: 12.5px; font-weight: 500; }
+  .stage-tools button.on { background: var(--stage-ink); color: var(--stage); }
+  .stage-note { left: 14px; bottom: 12px; margin: 0; color: var(--stage-ink); font: 500 12px var(--mono); background: var(--stage-chip); padding: 4px 11px; pointer-events: none; border-radius: var(--r); }
   .stage-note:empty { display: none; }
-
-  /* Grid */
   .inspector { min-height: 58px; margin-bottom: 12px; }
   .inspector .where { margin: 0 0 8px; font-weight: 500; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; font: 12.5px var(--mono); color: var(--soft); }
-  .chip { white-space: nowrap; background: var(--field); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; }
+  .chip { white-space: nowrap; border: 1px solid var(--line); padding: 4px 11px; border-radius: var(--r); }
   .chip.win { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
   .matrix-wrap { overflow: auto; max-height: 76vh; }
   table { border-collapse: separate; border-spacing: 2px; font: 13px var(--mono); font-variant-numeric: tabular-nums; }
-  th, td { min-width: 34px; height: 32px; padding: 0 6px; text-align: center; border-radius: 4px; }
+  th, td { min-width: 34px; height: 32px; padding: 0 6px; text-align: center; }
   td { cursor: crosshair; }
-  th { position: sticky; background: var(--card); font-weight: 600; z-index: 1; color: var(--soft); }
+  th { position: sticky; background: var(--surface); font-weight: 600; z-index: 1; color: var(--soft); }
   thead th { top: 0; }
   tbody th, thead th:first-child { left: 0; }
   thead th:first-child { z-index: 2; }
-  .h-green { color: var(--green); } .h-blue { color: var(--blue); } .h-amber { color: var(--amber); }
-  .h-red { color: var(--red); } .h-purple { color: var(--purple); }
   td.zero { color: var(--soft); opacity: 0.4; }
   td.path { box-shadow: inset 0 0 0 2px var(--ink); font-weight: 700; }
-  td.end { background: var(--ink) !important; color: var(--card); }
+  td.end { background: var(--ink) !important; color: var(--surface); }
   td.src { box-shadow: inset 0 0 0 1.5px var(--hot); }
   td.hot { box-shadow: inset 0 0 0 3px var(--hot); }
 
-  @media (max-width: 900px) {
-    .app { grid-template-columns: 1fr; padding: 16px; }
-    aside.card { position: static; }
-    header { gap: 14px; padding-left: 14px; }
-    .metrics { margin-left: 0; }
-    .metric:first-child { border-left: 0; padding-left: 0; }
+  :root {
+    color-scheme: light;
+    --page: #dfeee5; --surface: #ffffff; --field: #f1f7f3; --ink: #0c2a20; --soft: #5c796c; --line: #d3e4d9;
+    --accent: #0f5a40; --accent-ink: #ffffff; --hot: #ff3d6e; --bad: #c22a3c; --heat: 15, 120, 80;
+    --stage: #0b2a20; --stage-ink: #eafff3; --stage-chip: rgba(255, 255, 255, 0.1); --ring-track: rgba(12, 42, 32, 0.16);
+    --s-same: #e6ff5a; --s-similar: #86cfa1; --s-diff: #ffae9a; --s-gap: #ff5c93; --s-rest: #1f4b3a;
+    --lemon: #e6ff5a; --r: 4px;
   }
+  .app { display: grid; grid-template-columns: 344px minmax(0, 1fr); gap: 8px; padding: 8px; min-height: 100vh; align-items: start; }
+  aside { position: sticky; top: 8px; min-height: calc(100vh - 16px); padding: 24px; border-radius: 6px; background: var(--ink); color: #eafff3;
+    --field: rgba(255, 255, 255, 0.07); --line: rgba(255, 255, 255, 0.16); --soft: rgba(234, 255, 243, 0.6); --accent: var(--lemon); --accent-ink: #0c2a20; --bad: #ffb0b0; }
+  aside button.quiet { color: #eafff3; }
+  aside .brand { margin-bottom: 22px; }
+  aside .brand rect { fill: var(--lemon); }
+  .mode { background: rgba(255, 255, 255, 0.08); border-radius: 999px; padding: 3px; margin-bottom: 22px; }
+  .mode label { flex: 1; text-align: center; padding: 6px 12px; border-radius: 999px; color: rgba(234, 255, 243, 0.65); }
+  .mode input:checked + label { background: var(--lemon); color: #0c2a20; }
+  .field { margin-bottom: 18px; }
+  .scores { margin-bottom: 20px; }
+  main { display: grid; gap: 8px; min-width: 0; }
+  .blk { background: var(--surface); border-radius: 6px; padding: 26px 28px; min-width: 0; }
+  .result { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 8px; }
+  #stats { position: sticky; top: 8px; align-self: start; display: flex; flex-direction: column; gap: 22px; background: var(--lemon); border-radius: 6px; padding: 24px 26px; --soft: rgba(12, 42, 32, 0.66); --accent: #0c2a20; }
+  #alignment { background: var(--surface); border-radius: 6px; padding: 26px 28px; min-width: 0; }
+  .score { font: 700 132px/0.82 var(--sans); letter-spacing: -0.075em; margin: 4px 0 0 -6px; }
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px; }
+  .metric b { font-size: 26px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; }
+  .base { color: #fff; background: #7b8c84; border-radius: 3px; }
+  .b-green { background: #1f9d57; } .b-blue { background: #2b6fe8; } .b-amber { background: #c58600; } .b-red { background: #e2483d; } .b-purple { background: #9a4bd8; }
+  .base.b-gap { background: transparent; color: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
+  .col.same .link { background: var(--ink); }
+  .col.similar .link { background: var(--soft); height: 5px; }
+  .col.diff .base, .col.gap .base { opacity: 0.38; }
+  .col.hot .base { opacity: 1; }
+  .strip .base { border-radius: 2px; }
+  .bar, .bar i { border-radius: 999px; }
+  .stage { height: 470px; border-radius: 6px; }
+  .viewers { gap: 8px; }
+  td { border-radius: 3px; }
+  @media (max-width: 1000px) { .app { grid-template-columns: 1fr; } aside { position: static; min-height: 0; } .result { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="brand">
-    <svg width="31" height="24" viewBox="0 0 26 20" aria-hidden="true">
+<div class="app">
+  <aside>
+    <div class="brand"><svg width="31" height="24" viewBox="0 0 26 20" aria-hidden="true">
       <rect x="0" y="0" width="6" height="6" rx="1.8" fill="var(--accent)" opacity="0.3"/>
       <rect x="6.6" y="6.6" width="6" height="6" rx="1.8" fill="var(--accent)" opacity="0.55"/>
       <rect x="13.3" y="6.6" width="6" height="6" rx="1.8" fill="var(--accent)" opacity="0.8"/>
       <rect x="20" y="13.3" width="6" height="6" rx="1.8" fill="var(--ink)"/>
-    </svg>
-    <h1>Smith-Waterman</h1>
-  </div>
-  <div class="mode" role="radiogroup" aria-label="Kind of sequence">
+    </svg><h1>Smith-Waterman</h1></div><div class="mode" role="radiogroup" aria-label="Kind of sequence">
     <input type="radio" name="mode" id="modeDna" value="dna" form="form" checked><label for="modeDna">DNA / RNA</label>
     <input type="radio" name="mode" id="modeProtein" value="protein" form="form"><label for="modeProtein">Protein</label>
   </div>
-</header>
-
-<div class="app">
-  <aside class="card">
     <form id="form">
       <div class="field">
         <div class="field-head">
@@ -245,8 +173,7 @@
           <select id="chainA" aria-label="Chain for sequence A" disabled><option>Chain</option></select>
           <button type="button" class="quiet" data-load="a">Load</button>
         </div>
-      </div>
-      <div class="field">
+      </div><div class="field">
         <div class="field-head">
           <div><label for="b">Sequence B</label><span class="count" id="countB"></span></div>
           <select class="samples dna-only" id="sampleB" data-target="b" aria-label="Sample for sequence B"><option value="">Samples</option></select>
@@ -257,9 +184,7 @@
           <select id="chainB" aria-label="Chain for sequence B" disabled><option>Chain</option></select>
           <button type="button" class="quiet" data-load="b">Load</button>
         </div>
-      </div>
-
-      <div class="scores dna-only">
+      </div><div class="scores dna-only">
         <div><label for="match" title="Points when the two letters are identical">Match</label><input id="match" type="number" value="3" min="1" max="1000" required></div>
         <div><label for="mismatch" title="Points when the two letters differ">Mismatch</label><input id="mismatch" type="number" value="-3" min="-1000" max="0" required></div>
         <div><label for="gap" title="Points when a letter is skipped in one sequence">Gap</label><input id="gap" type="number" value="-2" min="-1000" max="-1" required></div>
@@ -267,621 +192,26 @@
       <div class="scores two protein-only" hidden>
         <div><label for="gapOpen" title="Points for the first skipped residue of a gap. Pairs of residues are scored with BLOSUM62.">Gap opening</label><input id="gapOpen" type="number" value="-11" min="-1000" max="-1" required></div>
         <div><label for="gapExtend" title="Points for each further skipped residue of the same gap">Gap extension</label><input id="gapExtend" type="number" value="-1" min="-1000" max="-1" required></div>
-      </div>
-
-      <button id="run" type="submit">Align</button>
+      </div><button id="run" type="submit">Align</button>
       <button id="example" type="button" class="quiet protein-only" hidden>Load haemoglobin α / β</button>
       <p id="error" role="alert"></p>
     </form>
   </aside>
-
   <main>
-    <section class="card result" id="resultSection" hidden>
-      <div class="hero" id="stats"></div>
-      <div class="result-body" id="alignment"></div>
+<section class="result" id="resultSection" hidden>
+      <div id="stats"></div>
+      <div id="alignment"></div>
     </section>
-    <section class="card" id="structureSection" hidden>
+<section class="blk" id="structureSection" hidden>
       <div class="card-head"><h2>3D structure</h2><div id="structureKeys"></div></div>
       <div id="structures"></div>
     </section>
-    <section class="card" id="matrixSection" hidden>
+<section class="blk" id="matrixSection" hidden>
       <div class="card-head"><h2>Scoring grid</h2><div id="matrixKeys"></div></div>
       <div id="matrix"></div>
     </section>
   </main>
 </div>
-
-<script>
-(function () {
-  "use strict";
-  var $ = function (id) { return document.getElementById(id); };
-  var form = $("form"), errorBox = $("error"), runButton = $("run");
-  var view = { r: null, cells: null, cols: [], pathIndex: {}, inspector: null, scenes: [] };
-  var slots = { a: null, b: null };
-  var viewerLibrary = null;
-
-  var VIEWER_URL = "https://cdn.jsdelivr.net/npm/3dmol@2.5.5/build/3Dmol-min.js";
-  var VIEWER_HASH = "sha384-OsczYbldvrHgslr9fFp/i4GiLSeuw9l+QIlv99ITw8soOwXcoGeflFMLg+CU/X1d";
-
-  var NUCLEOTIDES = { A: "green", C: "blue", G: "amber", T: "red", U: "red" };
-  var RESIDUES = {};
-  [["blue", "AVLIMFW"], ["green", "STNQ"], ["red", "KRH"], ["purple", "DE"], ["amber", "CGPY"]].forEach(function (group) {
-    group[1].split("").forEach(function (letter) { RESIDUES[letter] = group[0]; });
-  });
-
-  function el(tag, className, text) {
-    var node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
-
-  function mode() { return $("modeProtein").checked ? "protein" : "dna"; }
-
-  function colourOf(ch) {
-    var table = view.r && view.r.scoring === "blosum62" ? RESIDUES : NUCLEOTIDES;
-    return table[ch] || "none";
-  }
-
-  function tile(ch, extra) {
-    var kind = ch === "-" ? "gap" : colourOf(ch);
-    return el("span", "base b-" + kind + (extra ? " " + extra : ""), ch === "-" ? "–" : ch);
-  }
-
-  function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
-
-  function metric(value, label) {
-    var box = el("div", "metric");
-    box.appendChild(el("b", null, value));
-    box.appendChild(el("span", "eyebrow", label));
-    return box;
-  }
-
-  // ---------- Alignment ----------
-
-  function track(label, sequence, start, end) {
-    var row = el("div", "track");
-    row.appendChild(el("span", "track-label", label));
-    if (sequence.length <= 80) {
-      var strip = el("div", "strip");
-      for (var i = 0; i < sequence.length; i++) {
-        strip.appendChild(tile(sequence[i], i >= start && i < end ? "" : "dim"));
-      }
-      row.appendChild(strip);
-    } else {
-      var bar = el("div", "bar"), fill = el("i");
-      fill.style.left = (100 * start / sequence.length) + "%";
-      fill.style.width = (100 * (end - start) / sequence.length) + "%";
-      bar.appendChild(fill);
-      row.appendChild(bar);
-    }
-    row.appendChild(el("span", "track-range", (start + 1) + "–" + end + " of " + sequence.length));
-    return row;
-  }
-
-  function svg(tag, attributes) {
-    var node = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    Object.keys(attributes).forEach(function (key) { node.setAttribute(key, attributes[key]); });
-    return node;
-  }
-
-  function ring(percent) {
-    var radius = 29, around = 2 * Math.PI * radius;
-    var root = svg("svg", { width: 72, height: 72, viewBox: "0 0 72 72", role: "img", "aria-label": percent + "% identity" });
-    root.appendChild(svg("circle", { cx: 36, cy: 36, r: radius, "class": "ring-track" }));
-    var arc = svg("circle", { cx: 36, cy: 36, r: radius, "class": "ring-arc", transform: "rotate(-90 36 36)" });
-    arc.style.strokeDasharray = (around * percent / 100) + " " + around;
-    root.appendChild(arc);
-    var text = svg("text", { x: 36, y: 41, "text-anchor": "middle", "class": "ring-text" });
-    text.textContent = percent + "%";
-    root.appendChild(text);
-    return root;
-  }
-
-  var tipBox = el("div", "tip");
-  tipBox.hidden = true;
-  document.body.appendChild(tipBox);
-  function showTip(anchor, text) {
-    var rect = anchor.getBoundingClientRect();
-    tipBox.textContent = text;
-    tipBox.style.left = (rect.left + rect.width / 2 + window.scrollX) + "px";
-    tipBox.style.top = (rect.top + window.scrollY - 8) + "px";
-    tipBox.hidden = false;
-  }
-  function hideTip() { tipBox.hidden = true; }
-
-  var KINDS = { "|": "same", "+": "similar", ".": "diff", " ": "gap" };
-  var WORDS = { same: "identical", similar: "similar", diff: "different", gap: "gap" };
-
-  function renderResult(r) {
-    var stats = $("stats"), host = $("alignment");
-    stats.replaceChildren();
-    host.replaceChildren();
-    hideTip();
-    view.cols = [];
-    var length = r.alignedA.length;
-    var scoreBlock = el("div", "score-block");
-    scoreBlock.appendChild(el("span", "eyebrow", "Score"));
-    scoreBlock.appendChild(el("span", "score", String(r.score)));
-    stats.appendChild(scoreBlock);
-    $("resultSection").hidden = false;
-    if (r.score === 0) {
-      host.appendChild(el("p", "empty", "No local alignment with these scores."));
-      return;
-    }
-    var ringBlock = el("div", "ring-block");
-    ringBlock.appendChild(ring(Math.round(100 * r.matches / length)));
-    ringBlock.appendChild(el("span", "eyebrow", "Identity"));
-    stats.appendChild(ringBlock);
-    var metrics = el("div", "metrics");
-    metrics.appendChild(metric(String(r.matches), "identical"));
-    if (r.scoring === "blosum62") metrics.appendChild(metric(String(r.positives - r.matches), "similar"));
-    metrics.appendChild(metric(String(r.gaps), r.gaps === 1 ? "gap" : "gaps"));
-    metrics.appendChild(metric(String(length), "columns"));
-    stats.appendChild(metrics);
-
-    var row = el("div", "alignment"), cols = null, tips = [];
-    var posA = r.startA, posB = r.startB;
-    for (var k = 0; k < length; k++) {
-      if (k % 10 === 0) {
-        var block = el("div", "block");
-        block.appendChild(el("span", "ruler", "A " + (posA + 1)));
-        cols = el("div", "cols");
-        block.appendChild(cols);
-        block.appendChild(el("span", "ruler", "B " + (posB + 1)));
-        row.appendChild(block);
-      }
-      var x = r.alignedA[k], y = r.alignedB[k], kind = KINDS[r.midline[k]];
-      var col = el("div", "col " + kind);
-      col.dataset.k = k;
-      col.appendChild(tile(x));
-      col.appendChild(el("span", "link"));
-      col.appendChild(tile(y));
-      cols.appendChild(col);
-      view.cols.push(col);
-      var tip = (x === "-" ? "A –" : "A" + (posA + 1) + " " + x) + "   " + (y === "-" ? "B –" : "B" + (posB + 1) + " " + y) + "   " + WORDS[kind];
-      if (r.pair && kind !== "gap") {
-        var points = r.pair[r.path[k][0]][r.path[k][1]];
-        tip += " " + (points > 0 ? "+" : "") + points;
-      }
-      tips.push(tip);
-      if (x !== "-") posA++;
-      if (y !== "-") posB++;
-    }
-    row.addEventListener("mouseover", function (event) {
-      var col = event.target.closest(".col");
-      if (!col) return;
-      var k = Number(col.dataset.k);
-      pointAtColumn(k);
-      showTip(col, tips[k]);
-    });
-    row.addEventListener("mouseleave", function () { clearPointer(); hideTip(); });
-    host.appendChild(row);
-    host.appendChild(track("A", r.a, r.startA, r.endA));
-    host.appendChild(track("B", r.b, r.startB, r.endB));
-  }
-
-  // ---------- Pointing: one column of the alignment, everywhere at once ----------
-
-  var marked = [];
-  function mark(node, className) {
-    if (node) { node.classList.add(className); marked.push([node, className]); }
-  }
-  function unmark() {
-    marked.forEach(function (item) { item[0].classList.remove(item[1]); });
-    marked = [];
-  }
-
-  function pointAtColumn(k) {
-    var cell = view.r.path[k];
-    unmark();
-    mark(view.cols[k], "hot");
-    if (view.cells) explainCell(cell[0], cell[1]);
-    view.scenes.forEach(function (scene) { scene.highlight(k); });
-  }
-
-  function pointAtCell(i, j) {
-    unmark();
-    var k = view.pathIndex[i + "," + j];
-    if (k !== undefined) mark(view.cols[k], "hot");
-    explainCell(i, j);
-    view.scenes.forEach(function (scene) { scene.highlight(k === undefined ? null : k); });
-  }
-
-  function clearPointer() {
-    unmark();
-    resetInspector();
-    view.scenes.forEach(function (scene) { scene.highlight(null); });
-  }
-
-  // ---------- Scoring grid ----------
-
-  function renderMatrix(r) {
-    var host = $("matrix");
-    host.replaceChildren();
-    view.cells = null;
-    view.inspector = null;
-    view.pathIndex = {};
-    r.path.forEach(function (cell, k) { view.pathIndex[cell[0] + "," + cell[1]] = k; });
-    $("matrixSection").hidden = !r.matrix;
-    if (!r.matrix) return;
-    var end = r.path.length ? r.path[r.path.length - 1] : null;
-    var max = Math.max(r.score, 1);
-
-    view.inspector = el("div", "inspector");
-    host.appendChild(view.inspector);
-    resetInspector();
-
-    var table = el("table"), thead = el("thead"), tbody = el("tbody"), head = el("tr");
-    head.appendChild(el("th", null, ""));
-    head.appendChild(el("th", null, ""));
-    for (var j = 0; j < r.b.length; j++) head.appendChild(el("th", "h-" + colourOf(r.b[j]), r.b[j]));
-    thead.appendChild(head);
-    view.cells = [];
-    for (var i = 0; i < r.matrix.length; i++) {
-      var tr = el("tr"), rowCells = [];
-      tr.appendChild(i === 0 ? el("th", null, "") : el("th", "h-" + colourOf(r.a[i - 1]), r.a[i - 1]));
-      for (var c = 0; c < r.matrix[i].length; c++) {
-        var value = r.matrix[i][c];
-        var td = el("td", value === 0 ? "zero" : null, String(value));
-        td.dataset.i = i;
-        td.dataset.j = c;
-        if (value > 0) td.style.background = "rgba(var(--heat), " + (0.08 + 0.47 * value / max).toFixed(3) + ")";
-        if (view.pathIndex[i + "," + c] !== undefined) td.classList.add("path");
-        if (end && end[0] === i && end[1] === c) td.classList.add("end");
-        tr.appendChild(td);
-        rowCells.push(td);
-      }
-      tbody.appendChild(tr);
-      view.cells.push(rowCells);
-    }
-    table.appendChild(thead);
-    table.appendChild(tbody);
-    function onCell(event) {
-      var td = event.target.closest("td");
-      if (td) pointAtCell(Number(td.dataset.i), Number(td.dataset.j));
-    }
-    table.addEventListener("mouseover", onCell);
-    table.addEventListener("click", onCell);
-    table.addEventListener("mouseleave", clearPointer);
-    var wrap = el("div", "matrix-wrap");
-    wrap.appendChild(table);
-    host.appendChild(wrap);
-    $("matrixKeys").replaceChildren(keys([
-      ["higher score", "rgba(var(--heat), 0.45)"],
-      ["path", null, "inset 0 0 0 2px var(--ink)"],
-      ["peak", "var(--ink)"]
-    ]));
-  }
-
-  function keys(items) {
-    var line = el("p", "keys");
-    items.forEach(function (item) {
-      var entry = el("span"), swatch = el("i");
-      if (item[1]) swatch.style.background = item[1];
-      if (item[2]) swatch.style.boxShadow = item[2];
-      entry.appendChild(swatch);
-      entry.appendChild(document.createTextNode(item[0]));
-      line.appendChild(entry);
-    });
-    return line;
-  }
-
-  function signed(n) { return (n < 0 ? "− " : "+ ") + Math.abs(n); }
-
-  function resetInspector() {
-    if (view.inspector) {
-      view.inspector.replaceChildren(el("p", "hint", "Point at a cell to see how its score was chosen."));
-    }
-  }
-
-  function explainCell(i, j) {
-    var r = view.r, m = r.matrix, box = view.inspector;
-    if (!view.cells) return;
-    mark(view.cells[i][j], "hot");
-    box.replaceChildren();
-    if (i === 0 || j === 0) {
-      box.appendChild(el("p", "where", "Border"));
-      box.appendChild(el("p", "hint", "The first row and column are always 0, so an alignment may start anywhere."));
-      return;
-    }
-    var x = r.a[i - 1], y = r.b[j - 1], pair = r.pair[i][j];
-    var affine = r.gapOpen !== r.gapExtend;
-    var pairLabel = x === y ? (r.scoring === "blosum62" ? "identical" : "match")
-      : r.scoring === "blosum62" ? (pair > 0 ? "similar" : "substitution") : "mismatch";
-    function gapOption(arrow, value, before, label) {
-      if (value === before + r.gapOpen) {
-        return arrow + " " + before + " " + signed(r.gapOpen) + " = " + value + "  " + label + (affine ? ", opened" : "");
-      }
-      return arrow + " " + value + "  " + label + ", extended";
-    }
-    var options = [
-      ["↖ " + m[i - 1][j - 1] + " " + signed(pair) + " = " + (m[i - 1][j - 1] + pair) + "  " + pairLabel, m[i - 1][j - 1] + pair, view.cells[i - 1][j - 1]],
-      [gapOption("↑", r.gapB[i][j], m[i - 1][j], "gap in B"), r.gapB[i][j], view.cells[i - 1][j]],
-      [gapOption("←", r.gapA[i][j], m[i][j - 1], "gap in A"), r.gapA[i][j], view.cells[i][j - 1]],
-      ["0  start afresh", 0, null]
-    ];
-    box.appendChild(el("p", "where", "Row " + i + " (" + x + ") × column " + j + " (" + y + ")  →  " + m[i][j] + ", the largest of:"));
-    var chips = el("div", "chips"), won = false;
-    options.forEach(function (option) {
-      var chip = el("span", "chip", option[0]);
-      if (!won && option[1] === m[i][j]) { chip.classList.add("win"); won = true; }
-      chips.appendChild(chip);
-      mark(option[2], "src");
-    });
-    box.appendChild(chips);
-  }
-
-  // ---------- 3D structures ----------
-
-  function loadViewerLibrary() {
-    if (!viewerLibrary) {
-      viewerLibrary = new Promise(function (resolve, reject) {
-        var script = document.createElement("script");
-        script.src = VIEWER_URL;
-        script.integrity = VIEWER_HASH;
-        script.crossOrigin = "anonymous";
-        script.onload = function () { resolve(window.$3Dmol); };
-        script.onerror = function () {
-          viewerLibrary = null;
-          reject(new Error("The 3D viewer could not be loaded. It needs an internet connection."));
-        };
-        document.head.appendChild(script);
-      });
-    }
-    return viewerLibrary;
-  }
-
-  /** For one sequence: which residue each alignment column falls on, and how it compares. */
-  function columnsOf(r, which, chain) {
-    var index = which === "a" ? r.startA : r.startB;
-    var own = which === "a" ? r.alignedA : r.alignedB;
-    var other = which === "a" ? r.alignedB : r.alignedA;
-    var residueAt = [], groups = { same: [], similar: [], diff: [], gap: [] }, columnOf = {};
-    for (var k = 0; k < own.length; k++) {
-      if (own[k] === "-") { residueAt.push(null); continue; }
-      var number = chain.residues[index++];
-      var kind = other[k] === "-" ? "gap" : r.midline[k] === "|" ? "same" : r.midline[k] === "+" ? "similar" : "diff";
-      residueAt.push(number);
-      groups[kind].push(number);
-      columnOf[number] = k;
-    }
-    return { residueAt: residueAt, groups: groups, columnOf: columnOf };
-  }
-
-  function buildScene(lib, r, which, slot, figure) {
-    var chain = slot.chain, columns = columnsOf(r, which, chain);
-    var box = el("div", "viewer"), note = el("p", "stage-note", "");
-    var tools = el("div", "stage-tools"), spin = el("button", null, "Spin"), reset = el("button", null, "Reset");
-    spin.type = "button";
-    reset.type = "button";
-    tools.appendChild(spin);
-    tools.appendChild(reset);
-    figure.insertBefore(box, figure.firstChild);
-    figure.appendChild(tools);
-    figure.appendChild(note);
-    var viewer = lib.createViewer(box, { backgroundColor: cssVar("--stage") });
-    viewer.addModel(slot.structure.pdb, "pdb");
-    var inChain = chain.id ? { chain: chain.id } : {};
-    function within(extra) {
-      var selection = {};
-      Object.keys(inChain).forEach(function (key) { selection[key] = inChain[key]; });
-      Object.keys(extra).forEach(function (key) { selection[key] = extra[key]; });
-      return selection;
-    }
-    var current = null;
-    function paint(hot) {
-      viewer.setStyle({}, { cartoon: { color: cssVar("--s-rest"), opacity: 0.45 } });
-      viewer.setStyle(inChain, { cartoon: { color: cssVar("--s-rest") } });
-      [["same", "--s-same"], ["similar", "--s-similar"], ["diff", "--s-diff"], ["gap", "--s-gap"]].forEach(function (pair) {
-        if (columns.groups[pair[0]].length) {
-          viewer.setStyle(within({ resi: columns.groups[pair[0]] }), { cartoon: { color: cssVar(pair[1]) } });
-        }
-      });
-      if (hot !== null) {
-        viewer.addStyle(within({ resi: [hot] }), { stick: { color: cssVar("--hot"), radius: 0.3 } });
-        viewer.addStyle(within({ resi: [hot], atom: "CA" }), { sphere: { color: cssVar("--hot"), radius: 1.4 } });
-      }
-      viewer.render();
-    }
-    function highlight(k) {
-      var number = k === null || k === undefined ? null : columns.residueAt[k];
-      if (number === current) return;
-      current = number;
-      paint(number);
-      note.textContent = number === null ? "" : "Residue " + number;
-    }
-    try {
-      viewer.setHoverable(inChain, true, function (atom) {
-        var k = columns.columnOf[atom.resi];
-        if (k !== undefined) pointAtColumn(k);
-        note.textContent = atom.resn + " " + atom.resi + (k === undefined ? " · not aligned" : " · column " + (k + 1));
-      }, function () { clearPointer(); note.textContent = ""; });
-    } catch (ignored) { /* hovering is a nicety */ }
-    var spinning = false;
-    spin.addEventListener("click", function () {
-      spinning = !spinning;
-      viewer.spin(spinning ? "y" : false, 0.6);
-      spin.classList.toggle("on", spinning);
-    });
-    reset.addEventListener("click", function () { viewer.zoomTo(inChain); viewer.zoom(0.88); viewer.render(); });
-    paint(null);
-    viewer.zoomTo(inChain);
-    viewer.zoom(0.88);
-    viewer.render();
-    return { highlight: highlight };
-  }
-
-  function renderStructures(r) {
-    var host = $("structures"), section = $("structureSection");
-    host.replaceChildren();
-    view.scenes = [];
-    var shown = ["a", "b"].filter(function (which) {
-      return slots[which] && slots[which].chain.sequence === r[which];
-    });
-    section.hidden = shown.length === 0 || r.score === 0;
-    if (section.hidden) return;
-    $("structureKeys").replaceChildren(keys([
-      ["identical", "var(--s-same)"], ["similar", "var(--s-similar)"], ["different", "var(--s-diff)"],
-      ["facing a gap", "var(--s-gap)"], ["not aligned", "var(--s-rest)"]
-    ]));
-    var grid = el("div", "viewers");
-    host.appendChild(grid);
-    var figures = shown.map(function (which) {
-      var slot = slots[which], figure = el("figure", "stage"), caption = el("figcaption");
-      caption.appendChild(el("b", null, which.toUpperCase() + " · " + slot.structure.id + " " + (slot.chain.id || "–")));
-      caption.appendChild(el("span", null, capitalise(slot.structure.title.toLowerCase())));
-      figure.appendChild(caption);
-      grid.appendChild(figure);
-      return figure;
-    });
-    loadViewerLibrary().then(function (lib) {
-      if (view.r !== r) return;
-      shown.forEach(function (which, n) { view.scenes.push(buildScene(lib, r, which, slots[which], figures[n])); });
-    }).catch(function (e) {
-      grid.replaceChildren(el("p", "empty", e.message));
-    });
-  }
-
-  function chainLabel(chain) { return "Chain " + (chain.id || "–") + " · " + chain.sequence.length; }
-
-  function useChain(which, structure, chain) {
-    slots[which] = { structure: structure, chain: chain };
-    $(which).value = chain.sequence;
-  }
-
-  function loadStructure(which, preferred) {
-    var upper = which.toUpperCase();
-    var id = $("pdb" + upper).value.trim();
-    return fetch("/api/structure?id=" + encodeURIComponent(id))
-      .then(function (response) {
-        return response.json().then(function (json) {
-          if (!response.ok) throw new Error(json.error || "Request failed");
-          return json;
-        });
-      })
-      .then(function (structure) {
-        var select = $("chain" + upper);
-        select.replaceChildren();
-        structure.chains.forEach(function (chain, n) {
-          var option = el("option", null, chainLabel(chain));
-          option.value = n;
-          select.appendChild(option);
-        });
-        select.disabled = false;
-        select.onchange = function () { useChain(which, structure, structure.chains[Number(select.value)]); run(); };
-        var pick = 0;
-        structure.chains.forEach(function (chain, n) { if (chain.id === preferred) pick = n; });
-        select.value = pick;
-        $("pdb" + upper).value = structure.id;
-        useChain(which, structure, structure.chains[pick]);
-      });
-  }
-
-  // ---------- Form ----------
-
-  function showError(e) {
-    errorBox.textContent = e instanceof TypeError ? "Cannot reach the server. Is it still running?" : capitalise(e.message);
-  }
-
-  function capitalise(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
-
-  function run() {
-    updateCounts();
-    errorBox.textContent = "";
-    runButton.disabled = true;
-    var body = new URLSearchParams();
-    body.set("a", $("a").value);
-    body.set("b", $("b").value);
-    if (mode() === "protein") {
-      body.set("scoring", "blosum62");
-      body.set("gapOpen", $("gapOpen").value);
-      body.set("gapExtend", $("gapExtend").value);
-    } else {
-      ["match", "mismatch", "gap"].forEach(function (id) { body.set(id, $(id).value); });
-    }
-    return fetch("/api/align", { method: "POST", body: body })
-      .then(function (response) {
-        return response.json().then(function (json) {
-          if (!response.ok) throw new Error(json.error || "Request failed");
-          return json;
-        });
-      })
-      .then(function (r) {
-        unmark();
-        view.r = r;
-        renderResult(r);
-        renderStructures(r);
-        renderMatrix(r);
-      })
-      .catch(showError)
-      .then(function () { runButton.disabled = false; });
-  }
-
-  function updateCounts() {
-    var unit = mode() === "protein" ? " aa" : " nt";
-    ["a", "b"].forEach(function (which) {
-      $("count" + which.toUpperCase()).textContent = $(which).value.replace(/\s/g, "").length + unit;
-    });
-  }
-
-  function applyMode() {
-    var protein = mode() === "protein";
-    document.querySelectorAll(".protein-only").forEach(function (node) { node.hidden = !protein; });
-    document.querySelectorAll(".dna-only").forEach(function (node) { node.hidden = protein; });
-    ["match", "mismatch", "gap"].forEach(function (id) { $(id).disabled = protein; });
-    ["gapOpen", "gapExtend"].forEach(function (id) { $(id).disabled = !protein; });
-  }
-
-  form.addEventListener("submit", function (event) { event.preventDefault(); run(); });
-
-  ["modeDna", "modeProtein"].forEach(function (id) {
-    $(id).addEventListener("change", function () { applyMode(); run(); });
-  });
-
-  ["a", "b"].forEach(function (which) {
-    var upper = which.toUpperCase();
-    $(which).addEventListener("input", function () { $("sample" + upper).value = ""; updateCounts(); });
-    $(which).addEventListener("keydown", function (event) {
-      if (event.key === "Enter") { event.preventDefault(); form.requestSubmit(); }
-    });
-    function load() {
-      errorBox.textContent = "";
-      loadStructure(which).then(run).catch(showError);
-    }
-    document.querySelector('[data-load="' + which + '"]').addEventListener("click", load);
-    $("pdb" + upper).addEventListener("keydown", function (event) {
-      if (event.key === "Enter") { event.preventDefault(); load(); }
-    });
-  });
-
-  $("example").addEventListener("click", function () {
-    errorBox.textContent = "";
-    $("pdbA").value = "1A3N";
-    $("pdbB").value = "1A3N";
-    loadStructure("a", "A")
-      .then(function () { return loadStructure("b", "B"); })
-      .then(run)
-      .catch(showError);
-  });
-
-  fetch("/api/samples").then(function (r) { return r.json(); }).then(function (samples) {
-    ["sampleA", "sampleB"].forEach(function (id) {
-      var select = $(id);
-      samples.forEach(function (sample, index) {
-        var option = el("option", null, (index + 1) + " · " + sample.sequence);
-        option.value = sample.sequence;
-        select.appendChild(option);
-      });
-      select.addEventListener("change", function () {
-        if (select.value) { $(select.dataset.target).value = select.value; run(); }
-      });
-    });
-  }).catch(function () { /* samples are optional */ });
-
-  applyMode();
-  run();
-})();
-</script>
+<script src="app.js"></script>
 </body>
 </html>

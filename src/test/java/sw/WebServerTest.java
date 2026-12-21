@@ -63,6 +63,14 @@ class WebServerTest {
         assertEquals(200, response.statusCode());
         assertTrue(response.body().contains("<title>Smith-Waterman"));
         assertEquals(404, get("/nope").statusCode());
+
+        HttpResponse<String> script = get("/app.js");
+        assertEquals(200, script.statusCode());
+        assertTrue(script.headers().firstValue("Content-Type").orElse("").startsWith("text/javascript"));
+        assertEquals(404, get("/nope.html").statusCode());
+        assertEquals(404, get("/web/index.html").statusCode());
+        assertEquals(404, get("/..%2FDNA_data.txt").statusCode());
+        assertEquals(404, get("/index.html.bak").statusCode());
     }
 
     /** UI-2 */
