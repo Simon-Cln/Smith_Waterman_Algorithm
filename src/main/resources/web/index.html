@@ -10,159 +10,189 @@
 <style>
   :root {
     color-scheme: light dark;
-    --page: #f2f4fb;
+    --page: #f1f3fb;
     --card: #ffffff;
-    --field: #f6f7fc;
+    --field: #f5f6fc;
     --ink: #0e1a45;
     --soft: #6a7391;
-    --line: #e2e6f3;
+    --line: #e1e5f2;
     --accent: #2f45e6;
     --accent-ink: #ffffff;
     --tint: #e8ecff;
     --heat: 47, 69, 230;
     --hot: #f0408a;
     --bad: #c62a3a;
-    --shadow: 0 1px 2px rgba(14, 26, 69, 0.04), 0 12px 32px -16px rgba(14, 26, 69, 0.12);
     --green: #17804b; --blue: #2f45e6; --amber: #a66a00; --red: #cf3b4b; --purple: #8a3fc7; --grey: #6a7391;
-    --s-same: #2f45e6; --s-similar: #a7b2ff; --s-diff: #f2a93b; --s-gap: #c04fd6; --s-rest: #d7dbe9;
+    --stage: #0c1233;
+    --s-same: #e4e8ff; --s-similar: #7786ff; --s-diff: #ffb648; --s-gap: #e879f9; --s-rest: #2b3465;
     --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --page: #0b0f1f;
-      --card: #131a30;
-      --field: #1a2240;
+      --page: #080b18;
+      --card: #111730;
+      --field: #182040;
       --ink: #eef0fb;
       --soft: #97a0c2;
-      --line: #252e52;
+      --line: #232c50;
       --accent: #7c8cff;
-      --accent-ink: #0b0f1f;
-      --tint: #1f2850;
+      --accent-ink: #080b18;
+      --tint: #1c2550;
       --heat: 124, 140, 255;
       --hot: #ff6aa6;
       --bad: #ff8f9b;
-      --shadow: none;
       --green: #5fd193; --blue: #8e9cff; --amber: #f0bb55; --red: #ff8f9b; --purple: #cf9af5; --grey: #97a0c2;
-      --s-same: #7c8cff; --s-similar: #3d4a9c; --s-rest: #3a4366;
+      --stage: #060a1f;
     }
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body {
     margin: 0;
+    min-height: 100vh;
     background: var(--page);
     color: var(--ink);
     font: 14px/1.5 "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
 
-  /* Top bar */
-  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 28px; background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 15px; letter-spacing: -0.01em; }
+  /* Top bar: one centred pill */
+  header { position: sticky; top: 14px; z-index: 5; width: fit-content; max-width: calc(100% - 32px); margin: 14px auto 0; display: flex; align-items: center; gap: 28px; padding: 5px 5px 5px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 15px; letter-spacing: -0.015em; white-space: nowrap; }
   .brand svg { display: block; }
   h1 { font: inherit; margin: 0; }
-  .mode { display: flex; background: var(--field); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
-  .mode label { padding: 5px 16px; border-radius: 999px; cursor: pointer; font-weight: 500; color: var(--soft); }
+  .mode { display: flex; background: var(--field); border-radius: 999px; padding: 3px; }
+  .mode label { padding: 6px 16px; border-radius: 999px; cursor: pointer; font-weight: 500; color: var(--soft); white-space: nowrap; transition: color 0.15s, background 0.15s; }
+  .mode label:hover { color: var(--ink); }
   .mode input { position: absolute; opacity: 0; pointer-events: none; }
-  .mode input:checked + label { background: var(--accent); color: var(--accent-ink); }
+  .mode input:checked + label { background: var(--ink); color: var(--card); }
   .mode input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  .app { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 20px; align-items: start; max-width: 1480px; margin: 0 auto; padding: 20px 28px 64px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; box-shadow: var(--shadow); min-width: 0; }
-  aside.card { position: sticky; top: 76px; }
+  .app { display: grid; grid-template-columns: 348px minmax(0, 1fr); gap: 20px; align-items: start; max-width: 1480px; margin: 0 auto; padding: 22px 28px 72px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px; min-width: 0; }
+  aside.card { position: sticky; top: 86px; }
   main { display: grid; gap: 20px; min-width: 0; }
   h2 { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; margin: 0 0 16px; }
+  .eyebrow { font-size: 12px; font-weight: 500; color: var(--soft); }
 
   /* Form */
   .field { margin-bottom: 18px; }
-  .field-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .field-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
+  .field-head > div { display: flex; align-items: center; gap: 8px; }
   label { font-weight: 550; }
   label[title] { cursor: help; }
-  label span { font-weight: 400; color: var(--soft); }
+  .count { font: 500 11.5px var(--mono); color: var(--soft); background: var(--field); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
   textarea, input, select, button { font: inherit; color: inherit; }
   textarea, input, .pdb select {
     width: 100%;
     background: var(--field);
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: 7px;
     padding: 9px 12px;
-    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    transition: border-color 0.15s, background 0.15s;
   }
-  textarea { font: 13.5px/1.55 var(--mono); letter-spacing: 0.05em; resize: vertical; min-height: 70px; text-transform: uppercase; word-break: break-all; }
+  textarea { font: 13px/1.6 var(--mono); letter-spacing: 0.06em; resize: vertical; min-height: 74px; text-transform: uppercase; word-break: break-all; }
   input[type=number], .pdb input { font-family: var(--mono); }
-  textarea:focus, input:focus, .pdb select:focus { outline: 0; background: var(--card); border-color: var(--accent); box-shadow: 0 0 0 3px var(--tint); }
-  .samples { background: transparent; border: 0; padding: 0; color: var(--accent); font-size: 13px; font-weight: 500; max-width: 150px; cursor: pointer; text-align-last: right; }
+  textarea:hover, input:hover, .pdb select:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+  textarea:focus, input:focus, .pdb select:focus { outline: 0; background: var(--card); border-color: var(--accent); }
+  .samples { background: transparent; border: 0; padding: 0; color: var(--accent); font-size: 13px; font-weight: 500; max-width: 130px; cursor: pointer; text-align-last: right; }
   .samples:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .pdb { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 6px; margin-top: 8px; }
+  .pdb { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: 6px; margin-top: 8px; }
   .pdb input { text-transform: uppercase; }
   .pdb input::placeholder { text-transform: none; font-family: "Geist", system-ui, sans-serif; }
-  .scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+  .scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 20px; padding-top: 18px; border-top: 1px solid var(--line); }
   .scores.two { grid-template-columns: repeat(2, 1fr); }
-  .scores label { display: block; margin-bottom: 6px; }
-  button { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 999px; padding: 10px 18px; font-weight: 600; cursor: pointer; transition: filter 0.15s, background 0.15s; }
-  button:hover { filter: brightness(1.08); }
-  button:disabled { opacity: 0.5; cursor: progress; }
+  .scores label { display: block; margin-bottom: 7px; font-size: 13px; }
+  button { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 7px; padding: 11px 18px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
   #run { width: 100%; }
+  #run:hover { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
+  button:disabled { opacity: 0.55; cursor: progress; }
   button.quiet { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; }
-  button.quiet:hover { filter: none; background: var(--tint); }
+  button.quiet:hover { background: var(--tint); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, var(--line)); }
   .pdb button { padding: 9px 14px; }
   #example { width: 100%; margin-top: 8px; }
-  #error { color: var(--bad); margin: 12px 0 0; font-weight: 500; }
+  #error { color: var(--bad); background: color-mix(in srgb, var(--bad) 9%, transparent); border-radius: 7px; padding: 9px 12px; margin: 12px 0 0; font-weight: 500; }
   #error:empty { display: none; }
 
-  /* Result */
-  .summary { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; margin-bottom: 22px; }
-  .summary .score { font: 650 52px/1 "Geist", system-ui, sans-serif; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; margin-right: 8px; }
-  .metric { display: inline-flex; align-items: baseline; gap: 6px; background: var(--field); border: 1px solid var(--line); border-radius: 999px; padding: 5px 13px; color: var(--soft); }
-  .metric b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  /* Result: hero band */
+  .result { padding: 0; overflow: hidden; }
+  .hero { display: flex; align-items: center; flex-wrap: wrap; gap: 18px 36px; padding: 24px 28px; border-bottom: 1px solid var(--line); }
+  .score-block { display: grid; }
+  .score { font: 650 60px/0.95 "Geist", system-ui, sans-serif; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+  .ring-block { display: flex; align-items: center; gap: 12px; }
+  .ring-track { fill: none; stroke: color-mix(in srgb, var(--accent) 16%, transparent); stroke-width: 7; }
+  .ring-arc { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round; }
+  .ring-text { font: 650 15px "Geist", system-ui, sans-serif; fill: var(--ink); letter-spacing: -0.02em; }
+  .metrics { display: flex; gap: 0; margin-left: auto; }
+  .metric { display: grid; padding: 0 22px; border-left: 1px solid var(--line); }
+  .metric b { font-size: 22px; font-weight: 650; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .result-body { padding: 24px 28px 26px; }
+
+  /* Alignment viewer */
   .base {
     display: inline-grid; place-items: center;
     width: 26px; height: 26px;
     font: 600 13.5px/1 var(--mono);
     color: var(--grey);
-    background: color-mix(in srgb, var(--grey) 14%, transparent);
-    border-radius: 7px;
+    background: color-mix(in srgb, var(--grey) 13%, transparent);
+    border-radius: 5px;
   }
   .b-green { color: var(--green); background: color-mix(in srgb, var(--green) 15%, transparent); }
-  .b-blue { color: var(--blue); background: color-mix(in srgb, var(--blue) 14%, transparent); }
+  .b-blue { color: var(--blue); background: color-mix(in srgb, var(--blue) 13%, transparent); }
   .b-amber { color: var(--amber); background: color-mix(in srgb, var(--amber) 16%, transparent); }
-  .b-red { color: var(--red); background: color-mix(in srgb, var(--red) 14%, transparent); }
+  .b-red { color: var(--red); background: color-mix(in srgb, var(--red) 13%, transparent); }
   .b-purple { color: var(--purple); background: color-mix(in srgb, var(--purple) 14%, transparent); }
   .b-gap { background: transparent; color: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
-  .alignment { display: flex; flex-wrap: wrap; gap: 14px 3px; margin-bottom: 20px; }
-  .col { display: grid; grid-template-rows: 26px 15px 26px; justify-items: center; align-items: center; border-radius: 8px; }
-  .col .link { font: 600 11px/1 var(--mono); color: var(--soft); }
-  .col.hot { outline: 2px solid var(--hot); outline-offset: 1px; }
-  .rowlabel { color: var(--soft); font: 500 12px var(--mono); padding-right: 8px; }
-  .track { display: grid; grid-template-columns: 14px minmax(0, auto) auto; justify-content: start; gap: 10px; align-items: center; margin-top: 7px; }
-  .track-label, .track-range { font: 12.5px var(--mono); color: var(--soft); white-space: nowrap; }
+  .alignment { display: flex; flex-wrap: wrap; gap: 18px 14px; margin-bottom: 24px; }
+  .block { display: grid; gap: 4px; }
+  .ruler { font: 500 10.5px/1 var(--mono); color: var(--soft); padding-left: 2px; }
+  .cols { display: flex; gap: 3px; }
+  .col { display: grid; grid-template-rows: 26px 12px 26px; justify-items: center; align-items: center; border-radius: 6px; }
+  .col .link { width: 3px; height: 8px; border-radius: 999px; }
+  .col.same .link { background: var(--accent); }
+  .col.similar .link { background: color-mix(in srgb, var(--accent) 35%, transparent); height: 5px; }
+  .col.diff .base, .col.gap .base { opacity: 0.62; }
+  .col.hot { outline: 2px solid var(--hot); outline-offset: 2px; }
+  .col.hot .base { opacity: 1; }
+  .track { display: grid; grid-template-columns: 14px minmax(0, auto) auto; justify-content: start; gap: 10px; align-items: center; margin-top: 8px; }
+  .track-label, .track-range { font: 12px var(--mono); color: var(--soft); white-space: nowrap; }
   .strip { display: flex; flex-wrap: wrap; gap: 2px; }
-  .strip .base { width: 16px; height: 16px; font-size: 9px; border-radius: 4px; }
+  .strip .base { width: 16px; height: 16px; font-size: 9px; border-radius: 3px; }
   .strip .dim { opacity: 0.28; }
-  .bar { position: relative; width: min(440px, 50vw); height: 8px; background: var(--field); box-shadow: inset 0 0 0 1px var(--line); border-radius: 999px; }
+  .bar { position: relative; width: min(460px, 50vw); height: 8px; background: var(--field); box-shadow: inset 0 0 0 1px var(--line); border-radius: 999px; }
   .bar i { position: absolute; top: 0; bottom: 0; min-width: 4px; background: var(--accent); border-radius: 999px; }
   .empty, .hint { color: var(--soft); margin: 0; }
-  .keys { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 16px; font-size: 13px; color: var(--soft); }
+  .keys { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; font-size: 13px; color: var(--soft); }
   .keys span { display: inline-flex; align-items: center; gap: 7px; }
-  .keys i { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
+  .keys i { width: 10px; height: 10px; border-radius: 999px; display: inline-block; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent); }
+  .tip { position: absolute; z-index: 20; transform: translate(-50%, -100%); background: var(--ink); color: var(--card); font: 500 12px var(--mono); padding: 6px 11px; border-radius: 6px; white-space: pre; pointer-events: none; }
 
   /* 3D */
+  .card-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 16px; }
+  .card-head h2 { margin: 0; }
   .viewers { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-  .viewers figure { margin: 0; min-width: 0; }
-  .viewers figcaption { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; white-space: nowrap; overflow: hidden; }
-  .viewers figcaption b { background: var(--tint); color: var(--accent); border-radius: 999px; padding: 2px 10px; font: 600 12.5px var(--mono); }
-  .viewers figcaption span { color: var(--soft); overflow: hidden; text-overflow: ellipsis; }
-  .viewer { position: relative; height: 400px; background: var(--field); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-  .viewer-note { color: var(--soft); font: 12.5px var(--mono); min-height: 1.5em; margin: 8px 0 0; }
+  .stage { position: relative; margin: 0; min-width: 0; height: 430px; background: var(--stage); border-radius: 8px; overflow: hidden; }
+  .viewer { position: absolute; inset: 0; }
+  .stage figcaption, .stage-tools, .stage-note { position: absolute; z-index: 2; }
+  .stage figcaption { top: 14px; left: 14px; right: 150px; display: flex; align-items: center; gap: 9px; pointer-events: none; white-space: nowrap; overflow: hidden; }
+  .stage figcaption b { background: rgba(255, 255, 255, 0.12); color: #fff; border-radius: 999px; padding: 3px 11px; font: 600 12px var(--mono); }
+  .stage figcaption span { color: rgba(255, 255, 255, 0.62); font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+  .stage-tools { top: 12px; right: 12px; display: flex; gap: 6px; }
+  .stage-tools button { border-radius: 6px; background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.86); padding: 5px 12px; font-size: 12.5px; font-weight: 500; }
+  .stage-tools button:hover { background: rgba(255, 255, 255, 0.2); }
+  .stage-tools button.on { background: #fff; color: var(--stage); }
+  .stage-note { left: 14px; bottom: 12px; margin: 0; color: #fff; font: 500 12px var(--mono); background: rgba(255, 255, 255, 0.12); border-radius: 999px; padding: 4px 11px; pointer-events: none; }
+  .stage-note:empty { display: none; }
 
   /* Grid */
-  .inspector { min-height: 54px; margin-bottom: 10px; }
+  .inspector { min-height: 58px; margin-bottom: 12px; }
   .inspector .where { margin: 0 0 8px; font-weight: 500; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; font: 12.5px var(--mono); color: var(--soft); }
   .chip { white-space: nowrap; background: var(--field); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; }
   .chip.win { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
   .matrix-wrap { overflow: auto; max-height: 76vh; }
   table { border-collapse: separate; border-spacing: 2px; font: 13px var(--mono); font-variant-numeric: tabular-nums; }
-  th, td { min-width: 34px; height: 32px; padding: 0 6px; text-align: center; border-radius: 7px; }
+  th, td { min-width: 34px; height: 32px; padding: 0 6px; text-align: center; border-radius: 4px; }
+  td { cursor: crosshair; }
   th { position: sticky; background: var(--card); font-weight: 600; z-index: 1; color: var(--soft); }
   thead th { top: 0; }
   tbody th, thead th:first-child { left: 0; }
@@ -178,17 +208,20 @@
   @media (max-width: 900px) {
     .app { grid-template-columns: 1fr; padding: 16px; }
     aside.card { position: static; }
-    header { padding: 10px 16px; }
+    header { gap: 14px; padding-left: 14px; }
+    .metrics { margin-left: 0; }
+    .metric:first-child { border-left: 0; padding-left: 0; }
   }
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
-    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-      <rect width="28" height="28" rx="8" fill="var(--accent)"/>
-      <rect x="6" y="8" width="12" height="4" rx="2" fill="var(--accent-ink)"/>
-      <rect x="10" y="16" width="12" height="4" rx="2" fill="var(--accent-ink)" opacity="0.6"/>
+    <svg width="31" height="24" viewBox="0 0 26 20" aria-hidden="true">
+      <rect x="0" y="0" width="6" height="6" rx="1.8" fill="var(--accent)" opacity="0.3"/>
+      <rect x="6.6" y="6.6" width="6" height="6" rx="1.8" fill="var(--accent)" opacity="0.55"/>
+      <rect x="13.3" y="6.6" width="6" height="6" rx="1.8" fill="var(--accent)" opacity="0.8"/>
+      <rect x="20" y="13.3" width="6" height="6" rx="1.8" fill="var(--ink)"/>
     </svg>
     <h1>Smith-Waterman</h1>
   </div>
@@ -203,7 +236,7 @@
     <form id="form">
       <div class="field">
         <div class="field-head">
-          <label for="a">Sequence A</label>
+          <div><label for="a">Sequence A</label><span class="count" id="countA"></span></div>
           <select class="samples dna-only" id="sampleA" data-target="a" aria-label="Sample for sequence A"><option value="">Samples</option></select>
         </div>
         <textarea id="a" rows="2" spellcheck="false" autocomplete="off">TGTTACGG</textarea>
@@ -215,7 +248,7 @@
       </div>
       <div class="field">
         <div class="field-head">
-          <label for="b">Sequence B</label>
+          <div><label for="b">Sequence B</label><span class="count" id="countB"></span></div>
           <select class="samples dna-only" id="sampleB" data-target="b" aria-label="Sample for sequence B"><option value="">Samples</option></select>
         </div>
         <textarea id="b" rows="2" spellcheck="false" autocomplete="off">GGTTGACTA</textarea>
@@ -243,17 +276,16 @@
   </aside>
 
   <main>
-    <section class="card" id="resultSection" hidden>
-      <h2>Alignment</h2>
-      <div class="summary" id="stats"></div>
-      <div id="alignment"></div>
+    <section class="card result" id="resultSection" hidden>
+      <div class="hero" id="stats"></div>
+      <div class="result-body" id="alignment"></div>
     </section>
     <section class="card" id="structureSection" hidden>
-      <h2>3D structure</h2>
+      <div class="card-head"><h2>3D structure</h2><div id="structureKeys"></div></div>
       <div id="structures"></div>
     </section>
     <section class="card" id="matrixSection" hidden>
-      <h2>Scoring grid</h2>
+      <div class="card-head"><h2>Scoring grid</h2><div id="matrixKeys"></div></div>
       <div id="matrix"></div>
     </section>
   </main>
@@ -299,10 +331,10 @@
   function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 
   function metric(value, label) {
-    var pill = el("span", "metric");
-    pill.appendChild(el("b", null, value));
-    pill.appendChild(document.createTextNode(label));
-    return pill;
+    var box = el("div", "metric");
+    box.appendChild(el("b", null, value));
+    box.appendChild(el("span", "eyebrow", label));
+    return box;
   }
 
   // ---------- Alignment ----------
@@ -327,46 +359,106 @@
     return row;
   }
 
+  function svg(tag, attributes) {
+    var node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.keys(attributes).forEach(function (key) { node.setAttribute(key, attributes[key]); });
+    return node;
+  }
+
+  function ring(percent) {
+    var radius = 29, around = 2 * Math.PI * radius;
+    var root = svg("svg", { width: 72, height: 72, viewBox: "0 0 72 72", role: "img", "aria-label": percent + "% identity" });
+    root.appendChild(svg("circle", { cx: 36, cy: 36, r: radius, "class": "ring-track" }));
+    var arc = svg("circle", { cx: 36, cy: 36, r: radius, "class": "ring-arc", transform: "rotate(-90 36 36)" });
+    arc.style.strokeDasharray = (around * percent / 100) + " " + around;
+    root.appendChild(arc);
+    var text = svg("text", { x: 36, y: 41, "text-anchor": "middle", "class": "ring-text" });
+    text.textContent = percent + "%";
+    root.appendChild(text);
+    return root;
+  }
+
+  var tipBox = el("div", "tip");
+  tipBox.hidden = true;
+  document.body.appendChild(tipBox);
+  function showTip(anchor, text) {
+    var rect = anchor.getBoundingClientRect();
+    tipBox.textContent = text;
+    tipBox.style.left = (rect.left + rect.width / 2 + window.scrollX) + "px";
+    tipBox.style.top = (rect.top + window.scrollY - 8) + "px";
+    tipBox.hidden = false;
+  }
+  function hideTip() { tipBox.hidden = true; }
+
+  var KINDS = { "|": "same", "+": "similar", ".": "diff", " ": "gap" };
+  var WORDS = { same: "identical", similar: "similar", diff: "different", gap: "gap" };
+
   function renderResult(r) {
     var stats = $("stats"), host = $("alignment");
     stats.replaceChildren();
     host.replaceChildren();
+    hideTip();
     view.cols = [];
-    stats.appendChild(el("span", "score", String(r.score)));
     var length = r.alignedA.length;
-    if (r.score === 0) {
-      host.appendChild(el("p", "empty", "No local alignment: with these scores, no pair of regions rises above zero."));
-    } else {
-      stats.appendChild(metric(Math.round(100 * r.matches / length) + "%", "identity"));
-      stats.appendChild(metric(r.matches + "/" + length, "identical"));
-      if (r.scoring === "blosum62") stats.appendChild(metric(String(r.positives - r.matches), "similar"));
-      stats.appendChild(metric(String(r.gaps), r.gaps === 1 ? "gap" : "gaps"));
-      var row = el("div", "alignment");
-      var labels = el("div", "col rowlabel");
-      labels.appendChild(el("span", null, "A"));
-      labels.appendChild(el("span", null, ""));
-      labels.appendChild(el("span", null, "B"));
-      row.appendChild(labels);
-      for (var k = 0; k < length; k++) {
-        var symbol = r.midline[k];
-        var col = el("div", "col");
-        col.dataset.k = k;
-        col.appendChild(tile(r.alignedA[k]));
-        col.appendChild(el("span", "link", symbol === "|" || symbol === "+" ? symbol : ""));
-        col.appendChild(tile(r.alignedB[k]));
-        row.appendChild(col);
-        view.cols.push(col);
-      }
-      row.addEventListener("mouseover", function (event) {
-        var col = event.target.closest(".col");
-        if (col && col.dataset.k !== undefined) pointAtColumn(Number(col.dataset.k));
-      });
-      row.addEventListener("mouseleave", clearPointer);
-      host.appendChild(row);
-      host.appendChild(track("A", r.a, r.startA, r.endA));
-      host.appendChild(track("B", r.b, r.startB, r.endB));
-    }
+    var scoreBlock = el("div", "score-block");
+    scoreBlock.appendChild(el("span", "eyebrow", "Score"));
+    scoreBlock.appendChild(el("span", "score", String(r.score)));
+    stats.appendChild(scoreBlock);
     $("resultSection").hidden = false;
+    if (r.score === 0) {
+      host.appendChild(el("p", "empty", "No local alignment with these scores."));
+      return;
+    }
+    var ringBlock = el("div", "ring-block");
+    ringBlock.appendChild(ring(Math.round(100 * r.matches / length)));
+    ringBlock.appendChild(el("span", "eyebrow", "Identity"));
+    stats.appendChild(ringBlock);
+    var metrics = el("div", "metrics");
+    metrics.appendChild(metric(String(r.matches), "identical"));
+    if (r.scoring === "blosum62") metrics.appendChild(metric(String(r.positives - r.matches), "similar"));
+    metrics.appendChild(metric(String(r.gaps), r.gaps === 1 ? "gap" : "gaps"));
+    metrics.appendChild(metric(String(length), "columns"));
+    stats.appendChild(metrics);
+
+    var row = el("div", "alignment"), cols = null, tips = [];
+    var posA = r.startA, posB = r.startB;
+    for (var k = 0; k < length; k++) {
+      if (k % 10 === 0) {
+        var block = el("div", "block");
+        block.appendChild(el("span", "ruler", "A " + (posA + 1)));
+        cols = el("div", "cols");
+        block.appendChild(cols);
+        block.appendChild(el("span", "ruler", "B " + (posB + 1)));
+        row.appendChild(block);
+      }
+      var x = r.alignedA[k], y = r.alignedB[k], kind = KINDS[r.midline[k]];
+      var col = el("div", "col " + kind);
+      col.dataset.k = k;
+      col.appendChild(tile(x));
+      col.appendChild(el("span", "link"));
+      col.appendChild(tile(y));
+      cols.appendChild(col);
+      view.cols.push(col);
+      var tip = (x === "-" ? "A –" : "A" + (posA + 1) + " " + x) + "   " + (y === "-" ? "B –" : "B" + (posB + 1) + " " + y) + "   " + WORDS[kind];
+      if (r.pair && kind !== "gap") {
+        var points = r.pair[r.path[k][0]][r.path[k][1]];
+        tip += " " + (points > 0 ? "+" : "") + points;
+      }
+      tips.push(tip);
+      if (x !== "-") posA++;
+      if (y !== "-") posB++;
+    }
+    row.addEventListener("mouseover", function (event) {
+      var col = event.target.closest(".col");
+      if (!col) return;
+      var k = Number(col.dataset.k);
+      pointAtColumn(k);
+      showTip(col, tips[k]);
+    });
+    row.addEventListener("mouseleave", function () { clearPointer(); hideTip(); });
+    host.appendChild(row);
+    host.appendChild(track("A", r.a, r.startA, r.endA));
+    host.appendChild(track("B", r.b, r.startB, r.endB));
   }
 
   // ---------- Pointing: one column of the alignment, everywhere at once ----------
@@ -455,13 +547,11 @@
     var wrap = el("div", "matrix-wrap");
     wrap.appendChild(table);
     host.appendChild(wrap);
-    var legend = keys([
+    $("matrixKeys").replaceChildren(keys([
       ["higher score", "rgba(var(--heat), 0.45)"],
-      ["traceback path", null, "inset 0 0 0 2px var(--ink)"],
+      ["path", null, "inset 0 0 0 2px var(--ink)"],
       ["peak", "var(--ink)"]
-    ]);
-    legend.style.marginTop = "12px";
-    host.appendChild(legend);
+    ]));
   }
 
   function keys(items) {
@@ -561,11 +651,16 @@
 
   function buildScene(lib, r, which, slot, figure) {
     var chain = slot.chain, columns = columnsOf(r, which, chain);
-    var note = el("p", "viewer-note", "");
-    var box = el("div", "viewer");
-    figure.appendChild(box);
+    var box = el("div", "viewer"), note = el("p", "stage-note", "");
+    var tools = el("div", "stage-tools"), spin = el("button", null, "Spin"), reset = el("button", null, "Reset");
+    spin.type = "button";
+    reset.type = "button";
+    tools.appendChild(spin);
+    tools.appendChild(reset);
+    figure.insertBefore(box, figure.firstChild);
+    figure.appendChild(tools);
     figure.appendChild(note);
-    var viewer = lib.createViewer(box, { backgroundColor: cssVar("--field") });
+    var viewer = lib.createViewer(box, { backgroundColor: cssVar("--stage") });
     viewer.addModel(slot.structure.pdb, "pdb");
     var inChain = chain.id ? { chain: chain.id } : {};
     function within(extra) {
@@ -576,7 +671,7 @@
     }
     var current = null;
     function paint(hot) {
-      viewer.setStyle({}, { cartoon: { color: cssVar("--s-rest"), opacity: 0.35 } });
+      viewer.setStyle({}, { cartoon: { color: cssVar("--s-rest"), opacity: 0.45 } });
       viewer.setStyle(inChain, { cartoon: { color: cssVar("--s-rest") } });
       [["same", "--s-same"], ["similar", "--s-similar"], ["diff", "--s-diff"], ["gap", "--s-gap"]].forEach(function (pair) {
         if (columns.groups[pair[0]].length) {
@@ -603,8 +698,16 @@
         note.textContent = atom.resn + " " + atom.resi + (k === undefined ? " · not aligned" : " · column " + (k + 1));
       }, function () { clearPointer(); note.textContent = ""; });
     } catch (ignored) { /* hovering is a nicety */ }
+    var spinning = false;
+    spin.addEventListener("click", function () {
+      spinning = !spinning;
+      viewer.spin(spinning ? "y" : false, 0.6);
+      spin.classList.toggle("on", spinning);
+    });
+    reset.addEventListener("click", function () { viewer.zoomTo(inChain); viewer.zoom(0.88); viewer.render(); });
     paint(null);
     viewer.zoomTo(inChain);
+    viewer.zoom(0.88);
     viewer.render();
     return { highlight: highlight };
   }
@@ -618,14 +721,14 @@
     });
     section.hidden = shown.length === 0 || r.score === 0;
     if (section.hidden) return;
-    host.appendChild(keys([
+    $("structureKeys").replaceChildren(keys([
       ["identical", "var(--s-same)"], ["similar", "var(--s-similar)"], ["different", "var(--s-diff)"],
       ["facing a gap", "var(--s-gap)"], ["not aligned", "var(--s-rest)"]
     ]));
     var grid = el("div", "viewers");
     host.appendChild(grid);
     var figures = shown.map(function (which) {
-      var slot = slots[which], figure = el("figure"), caption = el("figcaption");
+      var slot = slots[which], figure = el("figure", "stage"), caption = el("figcaption");
       caption.appendChild(el("b", null, which.toUpperCase() + " · " + slot.structure.id + " " + (slot.chain.id || "–")));
       caption.appendChild(el("span", null, capitalise(slot.structure.title.toLowerCase())));
       figure.appendChild(caption);
@@ -684,6 +787,7 @@
   function capitalise(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
 
   function run() {
+    updateCounts();
     errorBox.textContent = "";
     runButton.disabled = true;
     var body = new URLSearchParams();
@@ -714,6 +818,13 @@
       .then(function () { runButton.disabled = false; });
   }
 
+  function updateCounts() {
+    var unit = mode() === "protein" ? " aa" : " nt";
+    ["a", "b"].forEach(function (which) {
+      $("count" + which.toUpperCase()).textContent = $(which).value.replace(/\s/g, "").length + unit;
+    });
+  }
+
   function applyMode() {
     var protein = mode() === "protein";
     document.querySelectorAll(".protein-only").forEach(function (node) { node.hidden = !protein; });
@@ -730,7 +841,7 @@
 
   ["a", "b"].forEach(function (which) {
     var upper = which.toUpperCase();
-    $(which).addEventListener("input", function () { $("sample" + upper).value = ""; });
+    $(which).addEventListener("input", function () { $("sample" + upper).value = ""; updateCounts(); });
     $(which).addEventListener("keydown", function (event) {
       if (event.key === "Enter") { event.preventDefault(); form.requestSubmit(); }
     });
