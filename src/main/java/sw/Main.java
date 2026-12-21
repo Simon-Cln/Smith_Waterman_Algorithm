@@ -19,8 +19,11 @@ public final class Main {
               align <seqA> <seqB> [scoring]     align two sequences given on the command line
               file <fasta> [scoring]            align each sequence of a FASTA file with the next one
 
-            Scoring options (defaults: --match 3 --mismatch -3 --gap -2):
-              --match N  --mismatch N  --gap N
+            Scoring options:
+              --matrix simple|blosum62          simple (default) for DNA, blosum62 for proteins
+              --match N  --mismatch N           simple matrix only (defaults 3 and -3)
+              --gap N                           score of every gap position (simple default -2)
+              --gap-open N  --gap-extend N      first and following gap positions (blosum62 defaults -11 and -1)
             """;
 
     private Main() {
@@ -37,15 +40,26 @@ public final class Main {
     static int run(String[] args, PrintStream out, PrintStream err) {
         try {
             List<String> positional = new ArrayList<>();
-            int match = ScoringScheme.DEFAULT.match();
-            int mismatch = ScoringScheme.DEFAULT.mismatch();
-            int gap = ScoringScheme.DEFAULT.gap();
+            String matrix = null;
+            Integer match = null;
+            Integer mismatch = null;
+            Integer gap = null;
+            Integer gapOpen = null;
+            Integer gapExtend = null;
             int port = 8080;
             for (int i = 0; i < args.length; i++) {
                 switch (args[i]) {
                     case "--match" -> match = intOption(args, ++i);
                     case "--mismatch" -> mismatch = intOption(args, ++i);
                     case "--gap" -> gap = intOption(args, ++i);
+                    case "--gap-open" -> gapOpen = intOption(args, ++i);
+                    case "--gap-extend" -> gapExtend = intOption(args, ++i);
+                    case "--matrix" -> {
+                        if (++i >= args.length) {
+                            throw new IllegalArgumentException("--matrix needs a value");
+                        }
+                        matrix = args[i];
+                    }
                     case "--port" -> port = intOption(args, ++i);
                     case "-h", "--help" -> {
                         out.print(USAGE);
@@ -54,7 +68,7 @@ public final class Main {
                     default -> positional.add(args[i]);
                 }
             }
-            ScoringScheme scheme = new ScoringScheme(match, mismatch, gap);
+            ScoringScheme scheme = ScoringScheme.of(matrix, match, mismatch, gap, gapOpen, gapExtend);
             String command = positional.isEmpty() ? "serve" : positional.get(0);
 
             switch (command) {
@@ -116,7 +130,9 @@ public final class Main {
         out.println(pad(labelA, width) + r.alignedA());
         out.println(pad("", width) + r.midline());
         out.println(pad(labelB, width) + r.alignedB());
-        out.println("Identity: " + r.matches() + "/" + r.length() + ", gaps: " + r.gaps());
+        String similar = r.scheme().substitution() instanceof MatchMismatch
+                ? "" : ", similar: " + r.positives() + "/" + r.length();
+        out.println("Identity: " + r.matches() + "/" + r.length() + similar + ", gaps: " + r.gaps());
     }
 
     private static String pad(String text, int width) {

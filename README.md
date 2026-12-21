@@ -34,15 +34,38 @@ Identity: 5/6, gaps: 1
 `align` takes two sequences, `file` aligns each sequence of a FASTA file with the next one.
 Scoring defaults to match `3`, mismatch `-3`, gap `-2`.
 
+### Proteins
+
+```sh
+./gradlew run --args="align HEAGAWGHEE PAWHEAE --matrix blosum62 --gap-open -4 --gap-extend -1"
+```
+
+`--matrix blosum62` scores pairs of amino acids with the BLOSUM62 table, so residues that
+often replace each other count as similar rather than simply different. Gaps are affine:
+opening one (`--gap-open`, default `-11`) costs more than extending it (`--gap-extend`,
+default `-1`).
+
+### 3D structures
+
+In the web page, switch to **Protein**, type a Protein Data Bank identifier (for example
+`1A3N`, haemoglobin) and load a chain into either sequence. After alignment the chain is
+drawn in 3D with the aligned region coloured: identical, similar, different, or facing a
+gap. Pointing at a column of the alignment highlights the residue in the structure, and the
+other way round. This needs an internet connection: the structure comes from the RCSB
+Protein Data Bank and the viewer (3Dmol.js) from a CDN.
+
 ## How it works
 
 For sequences `a` and `b`, a matrix `H` is filled with
 
 ```
 H[i][j] = max(0,
-              H[i-1][j-1] + (a[i] == b[j] ? match : mismatch),
-              H[i-1][j]   + gap,
-              H[i][j-1]   + gap)
+              H[i-1][j-1] + s(a[i], b[j]),     substitution score of the two letters
+              F[i][j],                         best score ending with a gap in b
+              E[i][j])                         best score ending with a gap in a
+
+E[i][j] = max(H[i][j-1] + gapOpen, E[i][j-1] + gapExtend)
+F[i][j] = max(H[i-1][j] + gapOpen, F[i-1][j] + gapExtend)
 ```
 
 The highest cell is where the best local alignment ends. Walking back from it until a

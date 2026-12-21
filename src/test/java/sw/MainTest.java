@@ -60,6 +60,20 @@ class MainTest {
         assertTrue(text.contains("GA-TTACA"), text);
     }
 
+    /** CLI-4 */
+    @Test
+    void proteinsUseBlosum62() {
+        assertEquals(0, run("align", "HEAGAWGHEE", "PAWHEAE",
+                "--matrix", "blosum62", "--gap-open", "-4", "--gap-extend", "-1"));
+
+        String text = out.toString(StandardCharsets.UTF_8);
+        assertTrue(text.contains("Score: 25"), text);
+        assertTrue(text.contains("AW-HEAE"), text);
+        assertTrue(text.contains("similar: 5/7"), text);
+        assertEquals(2, run("align", "ACGT", "ACGT", "--matrix", "blosum62", "--match", "2"));
+        assertEquals(2, run("align", "ACGT", "ACGT", "--matrix"));
+    }
+
     /** CLI-3 */
     @Test
     void mistakesGiveAnErrorAndANonZeroStatus() {

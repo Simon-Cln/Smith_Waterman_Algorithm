@@ -8,6 +8,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -16,10 +17,20 @@ class WebServerTest {
 
     private static WebServer server;
     private static final HttpClient CLIENT = HttpClient.newHttpClient();
+    private static final AtomicInteger fetches = new AtomicInteger();
 
     @BeforeAll
     static void start() throws IOException {
-        server = new WebServer(0);
+        server = new WebServer(0, id -> {
+            fetches.incrementAndGet();
+            if (id.equals("1TST")) {
+                return PdbStructureTest.SAMPLE;
+            }
+            if (id.equals("9DWN")) {
+                throw new IOException("connection refused");
+            }
+            throw new IllegalArgumentException("no entry '" + id + "'");
+        });
         server.start();
     }
 
@@ -72,6 +83,47 @@ class WebServerTest {
     @Test
     void scoringParametersAreOptional() throws Exception {
         assertTrue(post("/api/align", "a=TGTTACGG&b=GGTTGACTA").body().contains("\"score\":13"));
+    }
+
+    /** UI-6 */
+    @Test
+    void alignsProteinsWithBlosum62() throws Exception {
+        String defaults = post("/api/align", "a=HEAGAWGHEE&b=PAWHEAE&scoring=blosum62").body();
+        assertTrue(defaults.contains("\"scoring\":\"blosum62\",\"gapOpen\":-11,\"gapExtend\":-1,\"score\":17"), defaults);
+
+        String body = post("/api/align", "a=HEAGAWGHEE&b=PAWHEAE&scoring=blosum62&gapOpen=-4&gapExtend=-1").body();
+        assertTrue(body.contains("\"gapOpen\":-4,\"gapExtend\":-1,\"score\":25"), body);
+        assertTrue(body.contains("\"alignedB\":\"AW-HEAE\""), body);
+        assertTrue(body.contains("\"midline\":\"|| || |\""), body);
+        assertTrue(body.contains("\"pair\":[[") && body.contains("\"gapA\":[[") && body.contains("\"gapB\":[["), body);
+        assertError(post("/api/align", "a=ACGT&b=ACGT&scoring=pam250"), "unknown matrix");
+        assertError(post("/api/align", "a=ACGT&b=ACGT&gapOpen=-1&gapExtend=-3"), "cannot cost more");
+    }
+
+    /** UI-7 */
+    @Test
+    void servesAStructureWithItsChains() throws Exception {
+        int before = fetches.get();
+        HttpResponse<String> response = get("/api/structure?id=1tst");
+
+        assertEquals(200, response.statusCode(), response.body());
+        String body = response.body();
+        assertTrue(body.contains("\"id\":\"1TST\",\"title\":\"A SMALL EXAMPLE\""), body);
+        assertTrue(body.contains("{\"id\":\"A\",\"sequence\":\"TCWGX\",\"residues\":[1,2,2,10,11]}"), body);
+        assertTrue(body.contains("\"pdb\":\"HEADER    TEST\\nTITLE"), body);
+        assertEquals(200, get("/api/structure?id=1TST").statusCode());
+        assertEquals(before + 1, fetches.get(), "the second request is served from the cache");
+    }
+
+    /** UI-8 */
+    @Test
+    void structureErrorsAreReported() throws Exception {
+        assertError(get("/api/structure?id=nope"), "PDB identifier");
+        assertError(get("/api/structure"), "PDB identifier");
+        assertError(get("/api/structure?id=1ZZZ"), "no entry");
+        HttpResponse<String> down = get("/api/structure?id=9DWN");
+        assertEquals(502, down.statusCode(), down.body());
+        assertTrue(down.body().contains("could not reach"), down.body());
     }
 
     /** UI-3 */
