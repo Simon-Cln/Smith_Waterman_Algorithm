@@ -10,7 +10,9 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -26,13 +28,31 @@ public final class WebServer {
     public static final int MAX_MATRIX_SIDE = 100;
     private static final int MAX_BODY_BYTES = 16 * 1024;
 
+    private static final int CACHED_STRUCTURES = 8;
+
     private final HttpServer server;
+    private final StructureSource structures;
+    private final Map<String, PdbStructure> structureCache = Collections.synchronizedMap(
+            new LinkedHashMap<>(16, 0.75f, true) {
+                private static final long serialVersionUID = 1L;
+
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, PdbStructure> eldest) {
+                    return size() > CACHED_STRUCTURES;
+                }
+            });
 
     public WebServer(int port) throws IOException {
+        this(port, StructureSource.rcsb());
+    }
+
+    public WebServer(int port, StructureSource structures) throws IOException {
+        this.structures = structures;
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
         server.createContext("/", guarded(this::index));
         server.createContext("/api/samples", guarded(this::samples));
         server.createContext("/api/align", guarded(this::align));
+        server.createContext("/api/structure", guarded(this::structure));
     }
 
     public void start() {
@@ -82,11 +102,44 @@ public final class WebServer {
         Map<String, String> form = readForm(exchange);
         String a = sequenceParam(form, "a");
         String b = sequenceParam(form, "b");
-        ScoringScheme scheme = new ScoringScheme(
-                intParam(form, "match", ScoringScheme.DEFAULT.match()),
-                intParam(form, "mismatch", ScoringScheme.DEFAULT.mismatch()),
-                intParam(form, "gap", ScoringScheme.DEFAULT.gap()));
+        ScoringScheme scheme = ScoringScheme.of(
+                form.get("scoring"),
+                intParam(form, "match"),
+                intParam(form, "mismatch"),
+                intParam(form, "gap"),
+                intParam(form, "gapOpen"),
+                intParam(form, "gapExtend"));
         sendJson(exchange, 200, toJson(SmithWaterman.align(a, b, scheme)));
+    }
+
+    private void structure(HttpExchange exchange) throws IOException {
+        requireMethod(exchange, "GET");
+        String id = StructureSource.normalizeId(parseForm(exchange.getRequestURI().getRawQuery()).get("id"));
+        PdbStructure found = structureCache.get(id);
+        if (found == null) {
+            String text;
+            try {
+                text = structures.fetch(id);
+            } catch (IOException e) {
+                throw new Upstream("could not reach the Protein Data Bank: " + e.getMessage());
+            }
+            found = PdbStructure.parse(id, text);
+            structureCache.put(id, found);
+        }
+        StringBuilder json = new StringBuilder(found.text().length() + 1024);
+        json.append("{\"id\":").append(quote(found.id()))
+                .append(",\"title\":").append(quote(found.title()))
+                .append(",\"chains\":[");
+        for (int i = 0; i < found.chains().size(); i++) {
+            PdbStructure.Chain chain = found.chains().get(i);
+            json.append(i > 0 ? "," : "")
+                    .append("{\"id\":").append(quote(chain.id()))
+                    .append(",\"sequence\":").append(quote(chain.sequence()))
+                    .append(",\"residues\":").append(chain.residueNumbers().toString().replace(" ", ""))
+                    .append('}');
+        }
+        json.append("],\"pdb\":").append(quote(found.text())).append('}');
+        sendJson(exchange, 200, json.toString());
     }
 
     static List<FastaParser.Entry> loadSamples() throws IOException {
@@ -102,7 +155,12 @@ public final class WebServer {
         StringBuilder json = new StringBuilder(256);
         json.append("{\"a\":").append(quote(r.a()))
                 .append(",\"b\":").append(quote(r.b()))
+                .append(",\"scoring\":").append(quote(r.scheme().substitution().name()))
+                .append(",\"gapOpen\":").append(r.scheme().gapOpen())
+                .append(",\"gapExtend\":").append(r.scheme().gapExtend())
                 .append(",\"score\":").append(r.score())
+                .append(",\"midline\":").append(quote(r.midline()))
+                .append(",\"positives\":").append(r.positives())
                 .append(",\"alignedA\":").append(quote(r.alignedA()))
                 .append(",\"alignedB\":").append(quote(r.alignedB()))
                 .append(",\"startA\":").append(r.startA())
@@ -116,21 +174,33 @@ public final class WebServer {
             int[] cell = r.path().get(k);
             json.append(k > 0 ? "," : "").append('[').append(cell[0]).append(',').append(cell[1]).append(']');
         }
-        json.append("],\"matrix\":");
+        json.append(']');
         if (r.a().length() > MAX_MATRIX_SIDE || r.b().length() > MAX_MATRIX_SIDE) {
-            json.append("null");
+            json.append(",\"matrix\":null");
         } else {
-            json.append('[');
-            for (int i = 0; i < r.matrix().length; i++) {
-                json.append(i > 0 ? "," : "").append('[');
-                for (int j = 0; j < r.matrix()[i].length; j++) {
-                    json.append(j > 0 ? "," : "").append(r.matrix()[i][j]);
-                }
-                json.append(']');
+            // "pair" is the substitution score of each cell; "gapA" and "gapB" are Gotoh's E and F.
+            int rows = r.a().length();
+            int cols = r.b().length();
+            appendGrid(json, "matrix", rows, cols, (i, j) -> r.matrix()[i][j]);
+            appendGrid(json, "gapA", rows, cols, (i, j) -> i == 0 || j == 0 ? 0 : r.gapInA()[i][j]);
+            appendGrid(json, "gapB", rows, cols, (i, j) -> i == 0 || j == 0 ? 0 : r.gapInB()[i][j]);
+            appendGrid(json, "pair", rows, cols, (i, j) ->
+                    i == 0 || j == 0 ? 0 : r.scheme().score(r.a().charAt(i - 1), r.b().charAt(j - 1)));
+        }
+        return json.append('}').toString();
+    }
+
+    private static void appendGrid(
+            StringBuilder json, String name, int rows, int cols, java.util.function.IntBinaryOperator cell) {
+        json.append(",\"").append(name).append("\":[");
+        for (int i = 0; i <= rows; i++) {
+            json.append(i > 0 ? "," : "").append('[');
+            for (int j = 0; j <= cols; j++) {
+                json.append(j > 0 ? "," : "").append(cell.applyAsInt(i, j));
             }
             json.append(']');
         }
-        return json.append('}').toString();
+        json.append(']');
     }
 
     private static String sequenceParam(Map<String, String> form, String key) {
@@ -145,10 +215,10 @@ public final class WebServer {
         return value;
     }
 
-    private static int intParam(Map<String, String> form, String key, int fallback) {
+    private static Integer intParam(Map<String, String> form, String key) {
         String value = form.get(key);
         if (value == null || value.isBlank()) {
-            return fallback;
+            return null;
         }
         try {
             return Integer.parseInt(value.strip());
@@ -162,8 +232,15 @@ public final class WebServer {
         if (body.length > MAX_BODY_BYTES) {
             throw new IllegalArgumentException("request body is too large");
         }
+        return parseForm(new String(body, StandardCharsets.UTF_8));
+    }
+
+    private static Map<String, String> parseForm(String encoded) {
         Map<String, String> form = new HashMap<>();
-        for (String pair : new String(body, StandardCharsets.UTF_8).split("&")) {
+        if (encoded == null) {
+            return form;
+        }
+        for (String pair : encoded.split("&")) {
             if (pair.isEmpty()) {
                 continue;
             }
@@ -213,6 +290,15 @@ public final class WebServer {
         }
     }
 
+    /** A service this server depends on failed. */
+    private static final class Upstream extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        Upstream(String message) {
+            super(message);
+        }
+    }
+
     /** Turns exceptions into HTTP errors and always closes the exchange. */
     private static HttpHandler guarded(HttpHandler handler) {
         return exchange -> {
@@ -222,6 +308,8 @@ public final class WebServer {
                 } catch (MethodNotAllowed e) {
                     exchange.getResponseHeaders().set("Allow", e.allowed);
                     sendError(exchange, 405, "method not allowed");
+                } catch (Upstream e) {
+                    sendError(exchange, 502, e.getMessage());
                 } catch (IllegalArgumentException e) {
                     sendError(exchange, 400, e.getMessage());
                 } catch (RuntimeException e) {

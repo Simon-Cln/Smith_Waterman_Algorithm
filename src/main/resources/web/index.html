@@ -18,8 +18,9 @@
     --heat: 0, 120, 150;
     --hot: #d1248f;
     --bad: #b3261e;
-    --tA: #1f7a46; --tC: #2259b8; --tG: #96600a; --tT: #b8352b;
-    --tile-A: #23804a; --tile-C: #2460c4; --tile-G: #a86a00; --tile-T: #c23a30; --tile-x: #6a6f76;
+    --t-green: #1f7a46; --t-blue: #2259b8; --t-amber: #96600a; --t-red: #b8352b; --t-purple: #7a35a3;
+    --green: #23804a; --blue: #2460c4; --amber: #a86a00; --red: #c23a30; --purple: #8a3fb5; --grey: #6a6f76;
+    --s-same: #0b8fa8; --s-similar: #7fc8d6; --s-diff: #e0a11b; --s-gap: #8a3fb5; --s-rest: #c8cdd3;
     --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
   @media (prefers-color-scheme: dark) {
@@ -32,10 +33,12 @@
       --heat: 70, 190, 215;
       --hot: #ff6fcf;
       --bad: #ff8b7a;
-      --tA: #62cf8f; --tC: #82adff; --tG: #e6b653; --tT: #ff887c;
+      --t-green: #62cf8f; --t-blue: #82adff; --t-amber: #e6b653; --t-red: #ff887c; --t-purple: #c99af2;
+      --s-same: #2fb6cf; --s-similar: #1f6f80; --s-rest: #4b5158;
     }
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body {
     margin: 0;
     background: var(--bg);
@@ -47,13 +50,18 @@
   /* Left: settings */
   aside { border-right: 1px solid var(--rule); padding: 24px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
   h1 { font-size: 17px; font-weight: 650; margin: 0; }
-  .tagline { margin: 2px 0 24px; color: var(--soft); }
+  .tagline { margin: 2px 0 20px; color: var(--soft); }
+  .mode { display: grid; grid-template-columns: 1fr 1fr; background: var(--field); border: 1px solid var(--rule); border-radius: 6px; padding: 2px; margin-bottom: 18px; }
+  .mode label { text-align: center; padding: 5px 8px; border-radius: 4px; cursor: pointer; font-weight: 500; color: var(--soft); }
+  .mode input { position: absolute; opacity: 0; pointer-events: none; }
+  .mode input:checked + label { background: var(--bg); color: var(--ink); box-shadow: 0 0 0 1px var(--rule); }
+  .mode input:focus-visible + label { outline: 2px solid var(--ink); outline-offset: 1px; }
   .field { margin-bottom: 16px; }
   .field-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
   label { font-weight: 550; }
   label span { font-weight: 400; color: var(--soft); }
   textarea, input, select, button { font: inherit; color: inherit; }
-  textarea, input {
+  textarea, input, .pdb select {
     width: 100%;
     background: var(--field);
     border: 1px solid var(--rule);
@@ -61,14 +69,22 @@
     padding: 8px 10px;
   }
   textarea { font: 14px/1.5 var(--mono); letter-spacing: 0.06em; resize: vertical; min-height: 64px; text-transform: uppercase; word-break: break-all; }
-  input[type=number] { font-family: var(--mono); }
-  select { background: transparent; border: 0; padding: 0; color: var(--soft); font-size: 13px; max-width: 150px; cursor: pointer; text-align-last: right; }
+  input[type=number], .pdb input { font-family: var(--mono); }
+  .samples { background: transparent; border: 0; padding: 0; color: var(--soft); font-size: 13px; max-width: 150px; cursor: pointer; text-align-last: right; }
   textarea:focus-visible, input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-  .scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+  .pdb { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 6px; margin-top: 6px; }
+  .pdb input { text-transform: uppercase; }
+  .pdb input::placeholder { text-transform: none; font-family: "Geist", system-ui, sans-serif; }
+  .scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .scores.two { grid-template-columns: repeat(2, 1fr); }
   .scores label { display: block; margin-bottom: 5px; }
-  button { width: 100%; background: var(--ink); color: var(--bg); border: 0; border-radius: 6px; padding: 9px 14px; font-weight: 600; cursor: pointer; }
+  .help { color: var(--soft); font-size: 13px; margin: 8px 0 16px; text-wrap: pretty; }
+  button { background: var(--ink); color: var(--bg); border: 0; border-radius: 6px; padding: 9px 14px; font-weight: 600; cursor: pointer; }
   button:hover { opacity: 0.86; }
   button:disabled { opacity: 0.5; cursor: progress; }
+  #run { width: 100%; }
+  button.quiet { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule); font-weight: 500; }
+  #example { width: 100%; margin-top: 8px; }
   #error { color: var(--bad); margin: 10px 0 0; min-height: 1.5em; }
   .about { border-top: 1px solid var(--rule); margin-top: 14px; padding-top: 18px; color: var(--soft); font-size: 13px; }
   .about h2 { color: var(--ink); margin-bottom: 6px; }
@@ -85,11 +101,11 @@
     display: inline-grid; place-items: center;
     width: 26px; height: 26px;
     font: 700 14px/1 var(--mono);
-    color: #fff; background: var(--tile-x);
+    color: #fff; background: var(--grey);
     border-radius: 3px;
   }
-  .b-A { background: var(--tile-A); } .b-C { background: var(--tile-C); }
-  .b-G { background: var(--tile-G); } .b-T { background: var(--tile-T); }
+  .b-green { background: var(--green); } .b-blue { background: var(--blue); } .b-amber { background: var(--amber); }
+  .b-red { background: var(--red); } .b-purple { background: var(--purple); }
   .b-gap { background: transparent; color: var(--soft); box-shadow: inset 0 0 0 1px var(--rule); }
   .alignment { display: flex; flex-wrap: wrap; gap: 12px 2px; margin-bottom: 22px; }
   .col { display: grid; grid-template-rows: 26px 16px 26px; justify-items: center; align-items: center; border-radius: 4px; }
@@ -104,7 +120,19 @@
   .bar { position: relative; width: min(420px, 50vw); height: 10px; background: var(--field); border-radius: 2px; }
   .bar i { position: absolute; top: 0; bottom: 0; min-width: 3px; background: var(--ink); border-radius: 2px; }
   .empty, .hint { color: var(--soft); margin: 0; }
+  .keys { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 14px; font-size: 13px; color: var(--soft); }
+  .keys span { display: inline-flex; align-items: center; gap: 6px; }
+  .keys i { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
 
+  /* 3D */
+  .viewers { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+  .viewers figure { margin: 0; min-width: 0; }
+  .viewers figcaption { margin-bottom: 6px; }
+  .viewers figcaption span { color: var(--soft); }
+  .viewer { position: relative; height: 380px; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+  .viewer-note { color: var(--soft); font: 13px var(--mono); min-height: 1.5em; margin: 6px 0 0; }
+
+  /* Grid */
   .inspector { min-height: 58px; margin-bottom: 8px; }
   .inspector .where { margin: 0 0 6px; }
   .chips { display: flex; flex-wrap: wrap; gap: 4px 14px; font: 13px var(--mono); color: var(--soft); }
@@ -113,22 +141,17 @@
   .matrix-wrap { overflow: auto; max-height: 76vh; }
   table { border-collapse: separate; border-spacing: 1px; font: 13px var(--mono); font-variant-numeric: tabular-nums; }
   th, td { min-width: 32px; height: 30px; padding: 0 6px; text-align: center; border-radius: 2px; }
-  th { position: sticky; background: var(--bg); font-weight: 700; z-index: 1; }
+  th { position: sticky; background: var(--bg); font-weight: 700; z-index: 1; color: var(--soft); }
   thead th { top: 0; }
   tbody th, thead th:first-child { left: 0; }
   thead th:first-child { z-index: 2; }
-  .h-A { color: var(--tA); } .h-C { color: var(--tC); } .h-G { color: var(--tG); } .h-T { color: var(--tT); }
+  .h-green { color: var(--t-green); } .h-blue { color: var(--t-blue); } .h-amber { color: var(--t-amber); }
+  .h-red { color: var(--t-red); } .h-purple { color: var(--t-purple); }
   td.zero { color: var(--soft); opacity: 0.4; }
   td.path { box-shadow: inset 0 0 0 2px var(--ink); font-weight: 700; }
   td.end { background: var(--ink) !important; color: var(--bg); }
   td.src { box-shadow: inset 0 0 0 1.5px var(--hot); }
   td.hot { box-shadow: inset 0 0 0 3px var(--hot); }
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 12px 0 0; font-size: 13px; color: var(--soft); }
-  .legend span { display: inline-flex; align-items: center; gap: 6px; }
-  .legend i { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
-  .legend .l-heat { background: rgba(var(--heat), 0.45); }
-  .legend .l-path { box-shadow: inset 0 0 0 2px var(--ink); }
-  .legend .l-end { background: var(--ink); }
 
   @media (max-width: 820px) {
     .app { grid-template-columns: 1fr; }
@@ -144,26 +167,54 @@
     <p class="tagline">Local alignment of two sequences</p>
 
     <form id="form">
+      <div class="mode" role="radiogroup" aria-label="Kind of sequence">
+        <input type="radio" name="mode" id="modeDna" value="dna" checked><label for="modeDna">DNA / RNA</label>
+        <input type="radio" name="mode" id="modeProtein" value="protein"><label for="modeProtein">Protein</label>
+      </div>
+
       <div class="field">
         <div class="field-head">
           <label for="a">Sequence A <span>(rows)</span></label>
-          <select id="sampleA" data-target="a" aria-label="Sample for sequence A"><option value="">Samples</option></select>
+          <select class="samples dna-only" id="sampleA" data-target="a" aria-label="Sample for sequence A"><option value="">Samples</option></select>
         </div>
         <textarea id="a" rows="2" spellcheck="false" autocomplete="off">TGTTACGG</textarea>
+        <div class="pdb protein-only" hidden>
+          <input id="pdbA" maxlength="4" placeholder="PDB ID" aria-label="PDB identifier for sequence A" autocomplete="off" spellcheck="false">
+          <select id="chainA" aria-label="Chain for sequence A" disabled><option>Chain</option></select>
+          <button type="button" class="quiet" data-load="a">Load</button>
+        </div>
       </div>
       <div class="field">
         <div class="field-head">
           <label for="b">Sequence B <span>(columns)</span></label>
-          <select id="sampleB" data-target="b" aria-label="Sample for sequence B"><option value="">Samples</option></select>
+          <select class="samples dna-only" id="sampleB" data-target="b" aria-label="Sample for sequence B"><option value="">Samples</option></select>
         </div>
         <textarea id="b" rows="2" spellcheck="false" autocomplete="off">GGTTGACTA</textarea>
+        <div class="pdb protein-only" hidden>
+          <input id="pdbB" maxlength="4" placeholder="PDB ID" aria-label="PDB identifier for sequence B" autocomplete="off" spellcheck="false">
+          <select id="chainB" aria-label="Chain for sequence B" disabled><option>Chain</option></select>
+          <button type="button" class="quiet" data-load="b">Load</button>
+        </div>
       </div>
-      <div class="scores">
-        <div><label for="match">Match</label><input id="match" type="number" value="3" min="1" max="1000" required></div>
-        <div><label for="mismatch">Mismatch</label><input id="mismatch" type="number" value="-3" min="-1000" max="0" required></div>
-        <div><label for="gap">Gap</label><input id="gap" type="number" value="-2" min="-1000" max="-1" required></div>
+
+      <div class="dna-only">
+        <div class="scores">
+          <div><label for="match">Match</label><input id="match" type="number" value="3" min="1" max="1000" required></div>
+          <div><label for="mismatch">Mismatch</label><input id="mismatch" type="number" value="-3" min="-1000" max="0" required></div>
+          <div><label for="gap">Gap</label><input id="gap" type="number" value="-2" min="-1000" max="-1" required></div>
+        </div>
+        <p class="help">Points counted at each position: two identical letters, two different letters, or a letter skipped in one sequence (a gap, shown as –). The score is their sum along the alignment.</p>
       </div>
+      <div class="protein-only" hidden>
+        <div class="scores two">
+          <div><label for="gapOpen">Gap opening</label><input id="gapOpen" type="number" value="-11" min="-1000" max="-1" required></div>
+          <div><label for="gapExtend">Gap extension</label><input id="gapExtend" type="number" value="-1" min="-1000" max="-1" required></div>
+        </div>
+        <p class="help">Each pair of residues is scored with the BLOSUM62 table: positive when the two replace each other often in related proteins. Starting a gap costs the opening value, each further skipped residue the extension value.</p>
+      </div>
+
       <button id="run" type="submit">Align</button>
+      <button id="example" type="button" class="quiet protein-only" hidden>Example: haemoglobin α and β (1A3N)</button>
       <p id="error" role="alert"></p>
     </form>
 
@@ -172,6 +223,7 @@
       <p>Two genes or proteins rarely match end to end, but a stretch they share points to a common origin or function. This finds the most similar pair of regions, tolerating changed and missing letters.</p>
       <p>Each cell of the grid holds the best score of an alignment ending on that pair of letters: equal letters add points, a mismatch or a gap removes some, and the score never goes below zero.</p>
       <p>The highest cell is where the best alignment ends. Retracing the moves that built it, back to a zero, spells it out letter by letter.</p>
+      <p>For a protein loaded from the Protein Data Bank, the aligned region is coloured on its 3D structure, which shows where the shared stretch sits in the folded molecule.</p>
     </div>
   </aside>
 
@@ -180,6 +232,10 @@
       <h2>Best local alignment</h2>
       <div class="summary" id="stats"></div>
       <div id="alignment"></div>
+    </section>
+    <section id="structureSection" hidden>
+      <h2>3D structure</h2>
+      <div id="structures"></div>
     </section>
     <section id="matrixSection" hidden>
       <h2>Scoring grid</h2>
@@ -193,7 +249,18 @@
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var form = $("form"), errorBox = $("error"), runButton = $("run");
-  var view = { r: null, scheme: null, cells: null, cols: [], pathIndex: {}, inspector: null, marked: [] };
+  var view = { r: null, cells: null, cols: [], pathIndex: {}, inspector: null, scenes: [] };
+  var slots = { a: null, b: null };
+  var viewerLibrary = null;
+
+  var VIEWER_URL = "https://cdn.jsdelivr.net/npm/3dmol@2.5.5/build/3Dmol-min.js";
+  var VIEWER_HASH = "sha384-OsczYbldvrHgslr9fFp/i4GiLSeuw9l+QIlv99ITw8soOwXcoGeflFMLg+CU/X1d";
+
+  var NUCLEOTIDES = { A: "green", C: "blue", G: "amber", T: "red", U: "red" };
+  var RESIDUES = {};
+  [["blue", "AVLIMFW"], ["green", "STNQ"], ["red", "KRH"], ["purple", "DE"], ["amber", "CGPY"]].forEach(function (group) {
+    group[1].split("").forEach(function (letter) { RESIDUES[letter] = group[0]; });
+  });
 
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -202,15 +269,23 @@
     return node;
   }
 
-  function baseKind(ch) {
-    if (ch === "-") return "gap";
-    if (ch === "U") return "T";
-    return "ACGT".indexOf(ch) >= 0 ? ch : "x";
+  function mode() { return $("modeProtein").checked ? "protein" : "dna"; }
+
+  function colourOf(ch) {
+    var table = view.r && view.r.scoring === "blosum62" ? RESIDUES : NUCLEOTIDES;
+    return table[ch] || "none";
   }
 
   function tile(ch, extra) {
-    return el("span", "base b-" + baseKind(ch) + (extra ? " " + extra : ""), ch === "-" ? "–" : ch);
+    var kind = ch === "-" ? "gap" : colourOf(ch);
+    return el("span", "base b-" + kind + (extra ? " " + extra : ""), ch === "-" ? "–" : ch);
   }
+
+  function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+  function plural(n, word) { return n === 0 ? "no " + word : n + " " + word + (n === 1 ? "" : "s"); }
+
+  // ---------- Alignment ----------
 
   function track(label, sequence, start, end) {
     var row = el("div", "track");
@@ -243,8 +318,9 @@
     if (r.score === 0) {
       host.appendChild(el("p", "empty", "No local alignment: with these scores, no pair of regions rises above zero."));
     } else {
-      stats.appendChild(el("span", "facts", r.matches + " of " + length + " positions identical (" + Math.round(100 * r.matches / length) + "%), "
-        + (r.gaps === 0 ? "no gap" : r.gaps === 1 ? "1 gap" : r.gaps + " gaps")));
+      var facts = r.matches + " of " + length + " positions identical (" + Math.round(100 * r.matches / length) + "%), ";
+      if (r.scoring === "blosum62") facts += (r.positives - r.matches) + " similar, ";
+      stats.appendChild(el("span", "facts", facts + plural(r.gaps, "gap")));
       var row = el("div", "alignment");
       var labels = el("div", "col rowlabel");
       labels.appendChild(el("span", null, "A"));
@@ -252,43 +328,79 @@
       labels.appendChild(el("span", null, "B"));
       row.appendChild(labels);
       for (var k = 0; k < length; k++) {
-        var x = r.alignedA[k], y = r.alignedB[k];
-        var kind = (x === "-" || y === "-") ? "gap" : (x === y ? "match" : "mismatch");
-        var col = el("div", "col " + kind);
+        var symbol = r.midline[k];
+        var col = el("div", "col");
         col.dataset.k = k;
-        col.appendChild(tile(x));
-        col.appendChild(el("span", "link", kind === "match" ? "|" : kind === "mismatch" ? "×" : ""));
-        col.appendChild(tile(y));
+        col.appendChild(tile(r.alignedA[k]));
+        col.appendChild(el("span", "link", symbol === "|" || symbol === "+" ? symbol : ""));
+        col.appendChild(tile(r.alignedB[k]));
         row.appendChild(col);
         view.cols.push(col);
       }
       row.addEventListener("mouseover", function (event) {
         var col = event.target.closest(".col");
-        if (col && col.dataset.k !== undefined && view.cells) {
-          var cell = r.path[Number(col.dataset.k)];
-          inspect(cell[0], cell[1]);
-        }
+        if (col && col.dataset.k !== undefined) pointAtColumn(Number(col.dataset.k));
       });
-      row.addEventListener("mouseleave", clearInspection);
+      row.addEventListener("mouseleave", clearPointer);
       host.appendChild(row);
+      if (r.scoring === "blosum62") {
+        var legend = el("p", "hint", "| identical residues, + different residues that often replace each other.");
+        legend.style.marginBottom = "14px";
+        host.appendChild(legend);
+      }
       host.appendChild(track("A", r.a, r.startA, r.endA));
       host.appendChild(track("B", r.b, r.startB, r.endB));
     }
     $("resultSection").hidden = false;
   }
 
+  // ---------- Pointing: one column of the alignment, everywhere at once ----------
+
+  var marked = [];
+  function mark(node, className) {
+    if (node) { node.classList.add(className); marked.push([node, className]); }
+  }
+  function unmark() {
+    marked.forEach(function (item) { item[0].classList.remove(item[1]); });
+    marked = [];
+  }
+
+  function pointAtColumn(k) {
+    var cell = view.r.path[k];
+    unmark();
+    mark(view.cols[k], "hot");
+    if (view.cells) explainCell(cell[0], cell[1]);
+    view.scenes.forEach(function (scene) { scene.highlight(k); });
+  }
+
+  function pointAtCell(i, j) {
+    unmark();
+    var k = view.pathIndex[i + "," + j];
+    if (k !== undefined) mark(view.cols[k], "hot");
+    explainCell(i, j);
+    view.scenes.forEach(function (scene) { scene.highlight(k === undefined ? null : k); });
+  }
+
+  function clearPointer() {
+    unmark();
+    resetInspector();
+    view.scenes.forEach(function (scene) { scene.highlight(null); });
+  }
+
+  // ---------- Scoring grid ----------
+
   function renderMatrix(r) {
     var host = $("matrix");
     host.replaceChildren();
     view.cells = null;
+    view.inspector = null;
     view.pathIndex = {};
-    view.marked = [];
     $("matrixSection").hidden = false;
+    r.path.forEach(function (cell, k) { view.pathIndex[cell[0] + "," + cell[1]] = k; });
     if (!r.matrix) {
       host.appendChild(el("p", "empty", "The grid is drawn only when both sequences are 100 letters or shorter."));
       return;
     }
-    r.path.forEach(function (cell, k) { view.pathIndex[cell[0] + "," + cell[1]] = k; });
     var end = r.path.length ? r.path[r.path.length - 1] : null;
     var max = Math.max(r.score, 1);
 
@@ -299,12 +411,12 @@
     var table = el("table"), thead = el("thead"), tbody = el("tbody"), head = el("tr");
     head.appendChild(el("th", null, ""));
     head.appendChild(el("th", null, ""));
-    for (var j = 0; j < r.b.length; j++) head.appendChild(el("th", "h-" + baseKind(r.b[j]), r.b[j]));
+    for (var j = 0; j < r.b.length; j++) head.appendChild(el("th", "h-" + colourOf(r.b[j]), r.b[j]));
     thead.appendChild(head);
     view.cells = [];
     for (var i = 0; i < r.matrix.length; i++) {
       var tr = el("tr"), rowCells = [];
-      tr.appendChild(i === 0 ? el("th", null, "") : el("th", "h-" + baseKind(r.a[i - 1]), r.a[i - 1]));
+      tr.appendChild(i === 0 ? el("th", null, "") : el("th", "h-" + colourOf(r.a[i - 1]), r.a[i - 1]));
       for (var c = 0; c < r.matrix[i].length; c++) {
         var value = r.matrix[i][c];
         var td = el("td", value === 0 ? "zero" : null, String(value));
@@ -323,23 +435,34 @@
     table.appendChild(tbody);
     function onCell(event) {
       var td = event.target.closest("td");
-      if (td) inspect(Number(td.dataset.i), Number(td.dataset.j));
+      if (td) pointAtCell(Number(td.dataset.i), Number(td.dataset.j));
     }
     table.addEventListener("mouseover", onCell);
     table.addEventListener("click", onCell);
-    table.addEventListener("mouseleave", clearInspection);
+    table.addEventListener("mouseleave", clearPointer);
     var wrap = el("div", "matrix-wrap");
     wrap.appendChild(table);
     host.appendChild(wrap);
-
-    var legend = el("p", "legend");
-    [["l-heat", "higher score"], ["l-path", "traceback path"], ["l-end", "peak, where the alignment ends"]].forEach(function (item) {
-      var entry = el("span");
-      entry.appendChild(el("i", item[0]));
-      entry.appendChild(document.createTextNode(item[1]));
-      legend.appendChild(entry);
-    });
+    var legend = keys([
+      ["higher score", "rgba(var(--heat), 0.45)"],
+      ["traceback path", null, "inset 0 0 0 2px var(--ink)"],
+      ["peak, where the alignment ends", "var(--ink)"]
+    ]);
+    legend.style.marginTop = "12px";
     host.appendChild(legend);
+  }
+
+  function keys(items) {
+    var line = el("p", "keys");
+    items.forEach(function (item) {
+      var entry = el("span"), swatch = el("i");
+      if (item[1]) swatch.style.background = item[1];
+      if (item[2]) swatch.style.boxShadow = item[2];
+      entry.appendChild(swatch);
+      entry.appendChild(document.createTextNode(item[0]));
+      line.appendChild(entry);
+    });
+    return line;
   }
 
   function signed(n) { return (n < 0 ? "− " : "+ ") + Math.abs(n); }
@@ -350,37 +473,30 @@
     }
   }
 
-  function unmark() {
-    view.marked.forEach(function (item) { item[0].classList.remove(item[1]); });
-    view.marked = [];
-  }
-
-  function mark(node, className) {
-    if (node) { node.classList.add(className); view.marked.push([node, className]); }
-  }
-
-  function clearInspection() { unmark(); resetInspector(); }
-
-  function inspect(i, j) {
-    var r = view.r, s = view.scheme, m = r.matrix;
+  function explainCell(i, j) {
+    var r = view.r, m = r.matrix, box = view.inspector;
     if (!view.cells) return;
-    unmark();
     mark(view.cells[i][j], "hot");
-    var k = view.pathIndex[i + "," + j];
-    if (k !== undefined) mark(view.cols[k], "hot");
-    var box = view.inspector;
     box.replaceChildren();
     if (i === 0 || j === 0) {
       box.appendChild(el("p", "where", "Border"));
       box.appendChild(el("p", "hint", "The first row and column are always 0, so an alignment may start anywhere."));
       return;
     }
-    var x = r.a[i - 1], y = r.b[j - 1], same = x === y;
-    var pair = same ? s.match : s.mismatch;
+    var x = r.a[i - 1], y = r.b[j - 1], pair = r.pair[i][j];
+    var affine = r.gapOpen !== r.gapExtend;
+    var pairLabel = x === y ? (r.scoring === "blosum62" ? "identical" : "match")
+      : r.scoring === "blosum62" ? (pair > 0 ? "similar" : "substitution") : "mismatch";
+    function gapOption(arrow, value, before, label) {
+      if (value === before + r.gapOpen) {
+        return arrow + " " + before + " " + signed(r.gapOpen) + " = " + value + "  " + label + (affine ? ", opened" : "");
+      }
+      return arrow + " " + value + "  " + label + ", extended";
+    }
     var options = [
-      ["↖ " + m[i - 1][j - 1] + " " + signed(pair) + " = " + (m[i - 1][j - 1] + pair) + (same ? "  match" : "  mismatch"), m[i - 1][j - 1] + pair, view.cells[i - 1][j - 1]],
-      ["↑ " + m[i - 1][j] + " " + signed(s.gap) + " = " + (m[i - 1][j] + s.gap) + "  gap in B", m[i - 1][j] + s.gap, view.cells[i - 1][j]],
-      ["← " + m[i][j - 1] + " " + signed(s.gap) + " = " + (m[i][j - 1] + s.gap) + "  gap in A", m[i][j - 1] + s.gap, view.cells[i][j - 1]],
+      ["↖ " + m[i - 1][j - 1] + " " + signed(pair) + " = " + (m[i - 1][j - 1] + pair) + "  " + pairLabel, m[i - 1][j - 1] + pair, view.cells[i - 1][j - 1]],
+      [gapOption("↑", r.gapB[i][j], m[i - 1][j], "gap in B"), r.gapB[i][j], view.cells[i - 1][j]],
+      [gapOption("←", r.gapA[i][j], m[i][j - 1], "gap in A"), r.gapA[i][j], view.cells[i][j - 1]],
       ["0  start afresh", 0, null]
     ];
     box.appendChild(el("p", "where", "Row " + i + " (" + x + ") × column " + j + " (" + y + ")  →  " + m[i][j] + ", the largest of:"));
@@ -394,12 +510,180 @@
     box.appendChild(chips);
   }
 
+  // ---------- 3D structures ----------
+
+  function loadViewerLibrary() {
+    if (!viewerLibrary) {
+      viewerLibrary = new Promise(function (resolve, reject) {
+        var script = document.createElement("script");
+        script.src = VIEWER_URL;
+        script.integrity = VIEWER_HASH;
+        script.crossOrigin = "anonymous";
+        script.onload = function () { resolve(window.$3Dmol); };
+        script.onerror = function () {
+          viewerLibrary = null;
+          reject(new Error("The 3D viewer could not be loaded. It needs an internet connection."));
+        };
+        document.head.appendChild(script);
+      });
+    }
+    return viewerLibrary;
+  }
+
+  /** For one sequence: which residue each alignment column falls on, and how it compares. */
+  function columnsOf(r, which, chain) {
+    var index = which === "a" ? r.startA : r.startB;
+    var own = which === "a" ? r.alignedA : r.alignedB;
+    var other = which === "a" ? r.alignedB : r.alignedA;
+    var residueAt = [], groups = { same: [], similar: [], diff: [], gap: [] }, columnOf = {};
+    for (var k = 0; k < own.length; k++) {
+      if (own[k] === "-") { residueAt.push(null); continue; }
+      var number = chain.residues[index++];
+      var kind = other[k] === "-" ? "gap" : r.midline[k] === "|" ? "same" : r.midline[k] === "+" ? "similar" : "diff";
+      residueAt.push(number);
+      groups[kind].push(number);
+      columnOf[number] = k;
+    }
+    return { residueAt: residueAt, groups: groups, columnOf: columnOf };
+  }
+
+  function buildScene(lib, r, which, slot, figure) {
+    var chain = slot.chain, columns = columnsOf(r, which, chain);
+    var note = el("p", "viewer-note", "");
+    var box = el("div", "viewer");
+    figure.appendChild(box);
+    figure.appendChild(note);
+    var viewer = lib.createViewer(box, { backgroundColor: cssVar("--bg") });
+    viewer.addModel(slot.structure.pdb, "pdb");
+    var inChain = chain.id ? { chain: chain.id } : {};
+    function within(extra) {
+      var selection = {};
+      Object.keys(inChain).forEach(function (key) { selection[key] = inChain[key]; });
+      Object.keys(extra).forEach(function (key) { selection[key] = extra[key]; });
+      return selection;
+    }
+    var current = null;
+    function paint(hot) {
+      viewer.setStyle({}, { cartoon: { color: cssVar("--s-rest"), opacity: 0.35 } });
+      viewer.setStyle(inChain, { cartoon: { color: cssVar("--s-rest") } });
+      [["same", "--s-same"], ["similar", "--s-similar"], ["diff", "--s-diff"], ["gap", "--s-gap"]].forEach(function (pair) {
+        if (columns.groups[pair[0]].length) {
+          viewer.setStyle(within({ resi: columns.groups[pair[0]] }), { cartoon: { color: cssVar(pair[1]) } });
+        }
+      });
+      if (hot !== null) {
+        viewer.addStyle(within({ resi: [hot] }), { stick: { color: cssVar("--hot"), radius: 0.3 } });
+        viewer.addStyle(within({ resi: [hot], atom: "CA" }), { sphere: { color: cssVar("--hot"), radius: 1.4 } });
+      }
+      viewer.render();
+    }
+    function highlight(k) {
+      var number = k === null || k === undefined ? null : columns.residueAt[k];
+      if (number === current) return;
+      current = number;
+      paint(number);
+      note.textContent = number === null ? "" : "Residue " + number + " of chain " + (chain.id || "–");
+    }
+    try {
+      viewer.setHoverable(inChain, true, function (atom) {
+        var k = columns.columnOf[atom.resi];
+        if (k !== undefined) pointAtColumn(k);
+        note.textContent = atom.resn + " " + atom.resi + (k === undefined ? " · outside the aligned region" : " · column " + (k + 1) + " of the alignment");
+      }, function () { clearPointer(); note.textContent = ""; });
+    } catch (ignored) { /* hovering is a nicety */ }
+    paint(null);
+    viewer.zoomTo(inChain);
+    viewer.render();
+    return { highlight: highlight };
+  }
+
+  function renderStructures(r) {
+    var host = $("structures"), section = $("structureSection");
+    host.replaceChildren();
+    view.scenes = [];
+    var shown = ["a", "b"].filter(function (which) {
+      return slots[which] && slots[which].chain.sequence === r[which];
+    });
+    section.hidden = shown.length === 0 || r.score === 0;
+    if (section.hidden) return;
+    host.appendChild(keys([
+      ["identical", "var(--s-same)"], ["similar", "var(--s-similar)"], ["different", "var(--s-diff)"],
+      ["facing a gap", "var(--s-gap)"], ["outside the alignment", "var(--s-rest)"]
+    ]));
+    var grid = el("div", "viewers");
+    host.appendChild(grid);
+    var figures = shown.map(function (which) {
+      var slot = slots[which], figure = el("figure"), caption = el("figcaption");
+      caption.appendChild(document.createTextNode(which.toUpperCase() + " · " + slot.structure.id + " chain " + (slot.chain.id || "–") + " "));
+      caption.appendChild(el("span", null, slot.structure.title.toLowerCase()));
+      figure.appendChild(caption);
+      grid.appendChild(figure);
+      return figure;
+    });
+    loadViewerLibrary().then(function (lib) {
+      if (view.r !== r) return;
+      shown.forEach(function (which, n) { view.scenes.push(buildScene(lib, r, which, slots[which], figures[n])); });
+    }).catch(function (e) {
+      grid.replaceChildren(el("p", "empty", e.message));
+    });
+  }
+
+  function chainLabel(chain) { return "Chain " + (chain.id || "–") + " · " + chain.sequence.length + " residues"; }
+
+  function useChain(which, structure, chain) {
+    slots[which] = { structure: structure, chain: chain };
+    $(which).value = chain.sequence;
+  }
+
+  function loadStructure(which, preferred) {
+    var upper = which.toUpperCase();
+    var id = $("pdb" + upper).value.trim();
+    return fetch("/api/structure?id=" + encodeURIComponent(id))
+      .then(function (response) {
+        return response.json().then(function (json) {
+          if (!response.ok) throw new Error(json.error || "Request failed");
+          return json;
+        });
+      })
+      .then(function (structure) {
+        var select = $("chain" + upper);
+        select.replaceChildren();
+        structure.chains.forEach(function (chain, n) {
+          var option = el("option", null, chainLabel(chain));
+          option.value = n;
+          select.appendChild(option);
+        });
+        select.disabled = false;
+        select.onchange = function () { useChain(which, structure, structure.chains[Number(select.value)]); run(); };
+        var pick = 0;
+        structure.chains.forEach(function (chain, n) { if (chain.id === preferred) pick = n; });
+        select.value = pick;
+        $("pdb" + upper).value = structure.id;
+        useChain(which, structure, structure.chains[pick]);
+      });
+  }
+
+  // ---------- Form ----------
+
+  function showError(e) {
+    errorBox.textContent = e instanceof TypeError ? "Cannot reach the server. Is it still running?" : capitalise(e.message);
+  }
+
+  function capitalise(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
+
   function run() {
     errorBox.textContent = "";
     runButton.disabled = true;
     var body = new URLSearchParams();
-    ["a", "b", "match", "mismatch", "gap"].forEach(function (id) { body.set(id, $(id).value); });
-    var scheme = { match: Number($("match").value), mismatch: Number($("mismatch").value), gap: Number($("gap").value) };
+    body.set("a", $("a").value);
+    body.set("b", $("b").value);
+    if (mode() === "protein") {
+      body.set("scoring", "blosum62");
+      body.set("gapOpen", $("gapOpen").value);
+      body.set("gapExtend", $("gapExtend").value);
+    } else {
+      ["match", "mismatch", "gap"].forEach(function (id) { body.set(id, $(id).value); });
+    }
     return fetch("/api/align", { method: "POST", body: body })
       .then(function (response) {
         return response.json().then(function (json) {
@@ -408,26 +692,54 @@
         });
       })
       .then(function (r) {
+        unmark();
         view.r = r;
-        view.scheme = scheme;
         renderResult(r);
+        renderStructures(r);
         renderMatrix(r);
       })
-      .catch(function (e) {
-        errorBox.textContent = e instanceof TypeError ? "Cannot reach the server. Is it still running?" : capitalise(e.message);
-      })
+      .catch(showError)
       .then(function () { runButton.disabled = false; });
   }
 
-  function capitalise(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
+  function applyMode() {
+    var protein = mode() === "protein";
+    document.querySelectorAll(".protein-only").forEach(function (node) { node.hidden = !protein; });
+    document.querySelectorAll(".dna-only").forEach(function (node) { node.hidden = protein; });
+    ["match", "mismatch", "gap"].forEach(function (id) { $(id).disabled = protein; });
+    ["gapOpen", "gapExtend"].forEach(function (id) { $(id).disabled = !protein; });
+  }
 
   form.addEventListener("submit", function (event) { event.preventDefault(); run(); });
 
-  ["a", "b"].forEach(function (id) {
-    $(id).addEventListener("input", function () { $("sample" + id.toUpperCase()).value = ""; });
-    $(id).addEventListener("keydown", function (event) {
+  ["modeDna", "modeProtein"].forEach(function (id) {
+    $(id).addEventListener("change", function () { applyMode(); run(); });
+  });
+
+  ["a", "b"].forEach(function (which) {
+    var upper = which.toUpperCase();
+    $(which).addEventListener("input", function () { $("sample" + upper).value = ""; });
+    $(which).addEventListener("keydown", function (event) {
       if (event.key === "Enter") { event.preventDefault(); form.requestSubmit(); }
     });
+    function load() {
+      errorBox.textContent = "";
+      loadStructure(which).then(run).catch(showError);
+    }
+    document.querySelector('[data-load="' + which + '"]').addEventListener("click", load);
+    $("pdb" + upper).addEventListener("keydown", function (event) {
+      if (event.key === "Enter") { event.preventDefault(); load(); }
+    });
+  });
+
+  $("example").addEventListener("click", function () {
+    errorBox.textContent = "";
+    $("pdbA").value = "1A3N";
+    $("pdbB").value = "1A3N";
+    loadStructure("a", "A")
+      .then(function () { return loadStructure("b", "B"); })
+      .then(run)
+      .catch(showError);
   });
 
   fetch("/api/samples").then(function (r) { return r.json(); }).then(function (samples) {
@@ -444,6 +756,7 @@
     });
   }).catch(function () { /* samples are optional */ });
 
+  applyMode();
   run();
 })();
 </script>
