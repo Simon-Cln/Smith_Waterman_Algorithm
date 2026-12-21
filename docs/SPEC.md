@@ -59,7 +59,7 @@ same ID in its comment. Change the spec and the test first, then the code.
 
 | ID | Requirement |
 |---|---|
-| UI-1 | `serve` starts an HTTP server on the loopback interface only (default port 8080) and serves the page at `/`. |
+| UI-1 | `serve` starts an HTTP server on the loopback interface only (default port 8080) and serves the page at `/`. The page's own files are served by flat name (`/app.js`); any other path, including one with a folder, returns 404. |
 | UI-2 | `POST /api/align` (form fields `a`, `b`, optional `match`, `mismatch`, `gap`) returns the alignment as JSON: sequences, scoring used, score, aligned strings, midline, positions, match, positive and gap counts, traceback path, matrix. |
 | UI-3 | Invalid input returns status 400 and `{"error": "..."}`; the page shows that message. Sequences are limited to 1000 letters. |
 | UI-4 | The matrix is `null` in the response when either sequence is longer than 100 letters; the page then leaves the grid out. |

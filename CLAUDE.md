@@ -16,7 +16,7 @@ Gradle needs a JDK 21 or newer in `JAVA_HOME`.
 - `ScoringScheme`, `Alignment`, `Sequences` hold the scores, the result and input validation. `Substitution` has two implementations, `MatchMismatch` and `Blosum62`.
 - `PdbStructure` parses PDB files; `StructureSource` fetches them (the only code that talks to the network).
 - `FastaParser` reads sequences, `Main` is the CLI, `WebServer` is the HTTP layer.
-- `src/main/resources/web/index.html` is the whole front end: one file, no build step.
+- `src/main/resources/web/` is the whole front end: `index.html` (markup and styles) and `app.js`, no build step. The server serves the files of that folder by flat name.
 - `docs/SPEC.md` lists the requirements.
 
 ## Rules

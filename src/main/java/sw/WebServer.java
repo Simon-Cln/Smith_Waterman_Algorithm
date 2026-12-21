@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Small local web UI, built on the JDK's own HTTP server (no dependency).
@@ -29,6 +30,11 @@ public final class WebServer {
     private static final int MAX_BODY_BYTES = 16 * 1024;
 
     private static final int CACHED_STRUCTURES = 8;
+    private static final Pattern STATIC_NAME = Pattern.compile("/[a-z0-9-]+\\.[a-z]+");
+    private static final Map<String, String> CONTENT_TYPES = Map.of(
+            "html", "text/html; charset=utf-8",
+            "js", "text/javascript; charset=utf-8",
+            "css", "text/css; charset=utf-8");
 
     private final HttpServer server;
     private final StructureSource structures;
@@ -67,18 +73,22 @@ public final class WebServer {
         return server.getAddress().getPort();
     }
 
+    /** Serves the page and its files: flat names only, so nothing outside /web can be reached. */
     private void index(HttpExchange exchange) throws IOException {
         String path = exchange.getRequestURI().getPath();
-        if (!path.equals("/") && !path.equals("/index.html")) {
+        String name = path.equals("/") ? "/index.html" : path;
+        String type = STATIC_NAME.matcher(name).matches() ? CONTENT_TYPES.get(name.substring(name.lastIndexOf('.') + 1)) : null;
+        if (type == null) {
             sendError(exchange, 404, "not found");
             return;
         }
         requireMethod(exchange, "GET");
-        try (InputStream page = WebServer.class.getResourceAsStream("/web/index.html")) {
-            if (page == null) {
-                throw new IllegalStateException("index.html is missing from the classpath");
+        try (InputStream file = WebServer.class.getResourceAsStream("/web" + name)) {
+            if (file == null) {
+                sendError(exchange, 404, "not found");
+                return;
             }
-            send(exchange, 200, "text/html; charset=utf-8", page.readAllBytes());
+            send(exchange, 200, type, file.readAllBytes());
         }
     }
 
